@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" id="themeColorMeta" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SiliconPulse — GitHub &amp; VLSI Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Compact App Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="" class="brand-icon" width="28" height="28" />
+        <div>
+          <span class="brand-name">SiliconPulse</span>
+          <span class="brand-sub" id="dateSub">Loading...</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="quickThemeBtn" aria-label="Toggle Light/Dark theme" title="Switch theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></svg>
+        </button>
+        <button class="icon-btn" id="refreshBtn" aria-label="Refresh GitHub status" title="Refresh">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="content">
+      <!-- ==================== TAB 1: TODAY ==================== -->
+      <section class="tab-panel active" id="tab-today" aria-label="Today">
+        <div class="greeting-block">
+          <h1 id="greetingText">Hello, Annuraj</h1>
+          <p class="muted" id="greetingSub">Stay consistent with code &amp; stay ahead of core ECE openings.</p>
+        </div>
+
+        <!-- Install Banner (shown when installable) -->
+        <div class="card install-banner hidden" id="installBanner">
+          <div>
+            <strong>Install on Home Screen</strong>
+            <p class="muted small">Runs full-screen like a native app on your iQOO Z10 Lite 5G.</p>
+          </div>
+          <button class="btn primary small" id="installAppBtn">Install</button>
+        </div>
+
+        <!-- GitHub Live Status Card -->
+        <div class="card hero-card" id="ghStatusCard">
+          <div class="card-head">
+            <span class="pill" id="ghStatusPill">Checking GitHub...</span>
+            <span class="mono muted small" id="ghUserLabel">@Annuraj-Tech</span>
+          </div>
+          <div class="hero-main">
+            <div>
+              <div class="hero-title" id="ghHeadline">Syncing push activity</div>
+              <p class="muted small" id="ghSubtext">Fetching public events from GitHub API.</p>
+            </div>
+            <div class="status-ring" id="ghStatusRing" aria-hidden="true">
+              <span class="ring-num" id="ghStreakNum">—</span>
+              <span class="ring-lbl">day streak</span>
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric">
+              <span class="metric-val" id="ghTodayCount">—</span>
+              <span class="metric-lbl">Pushes Today</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val" id="ghRepoCount">—</span>
+              <span class="metric-lbl">Public Repos</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val" id="ghCountdown">—</span>
+              <span class="metric-lbl">To Midnight</span>
+            </div>
+          </div>
+          <p class="micro muted" id="ghSyncNote">Streak calculated from recent public GitHub events (~90 days).</p>
+        </div>
+
+        <!-- Today's Daily Reminders -->
+        <div class="section-head">
+          <h2>Daily Reminders</h2>
+          <button class="text-btn" data-goto="tab-settings">Edit times</button>
+        </div>
+        <div class="card reminder-list">
+          <div class="reminder-row">
+            <div class="reminder-time mono" id="remJobTimeLabel">09:00</div>
+            <div class="reminder-info">
+              <strong>VLSI &amp; Embedded Check</strong>
+              <span class="muted small">Browse fresh LinkedIn, Unstop &amp; chipmaker roles</span>
+            </div>
+            <button class="btn subtle small" data-goto="tab-jobs">Open</button>
+          </div>
+          <div class="divider"></div>
+          <div class="reminder-row">
+            <div class="reminder-time mono" id="remPushTimeLabel">21:00</div>
+            <div class="reminder-info">
+              <strong>Daily GitHub Push</strong>
+              <span class="muted small">Ship RTL, SPICE, firmware, or docs commit</span>
+            </div>
+            <button class="btn subtle small" id="quickIcsBtn">Alarm</button>
+          </div>
+        </div>
+
+        <!-- Smart Daily Build Idea -->
+        <div class="section-head">
+          <h2>Today's Micro-Project Idea</h2>
+          <button class="text-btn" id="shuffleIdeaBtn">Shuffle</button>
+        </div>
+        <div class="card idea-card">
+          <span class="tag" id="ideaTrack">Verilog RTL</span>
+          <h3 id="ideaTitle">—</h3>
+          <p class="muted small" id="ideaDesc">—</p>
+        </div>
+
+        <!-- Recent GitHub Activity -->
+        <div class="section-head">
+          <h2>Recent Activity</h2>
+          <a class="text-btn" id="ghProfileLink" href="https://github.com/Annuraj-Tech" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+        <div class="card list-card" id="recentEventsList">
+          <p class="muted small empty-msg">Loading recent commits and pushes...</p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: INTERNSHIPS ==================== -->
+      <section class="tab-panel" id="tab-jobs" aria-label="Internships">
+        <div class="page-head">
+          <h1>Internships</h1>
+          <p class="muted small">Live filtered feeds for VLSI, RTL, FPGA, Analog/PCB &amp; Embedded roles.</p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="chip-scroll" id="trackChips">
+            <button class="chip active" data-track="All">All</button>
+            <button class="chip" data-track="VLSI / RTL">VLSI / RTL</button>
+            <button class="chip" data-track="Embedded">Embedded</button>
+            <button class="chip" data-track="FPGA">FPGA</button>
+            <button class="chip" data-track="Analog / PCB">Analog / PCB</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Recency filter">
+            <button class="seg active" data-window="day">24h</button>
+            <button class="seg" data-window="week">7d</button>
+          </div>
+        </div>
+
+        <div class="info-note">
+          <strong>Why live feeds?</strong> LinkedIn and Unstop restrict automated scraping. Tapping any card opens the exact pre-filtered search in your browser or app with zero broken links.
+        </div>
+
+        <div class="section-head">
+          <h2>Job Platforms</h2>
+          <button class="text-btn" id="openAddFromJobs">+ Save role</button>
+        </div>
+        <div class="card-grid" id="platformFeedsList"></div>
+
+        <div class="section-head">
+          <h2>Direct Semiconductor Portals</h2>
+        </div>
+        <div class="card list-card" id="portalsList"></div>
+      </section>
+
+      <!-- ==================== TAB 3: TRACKER ==================== -->
+      <section class="tab-panel" id="tab-tracker" aria-label="Application Tracker">
+        <div class="page-head row-between">
+          <div>
+            <h1>Tracker</h1>
+            <p class="muted small">Saved &amp; applied internships stored locally on your phone.</p>
+          </div>
+          <button class="btn primary small" id="addRoleBtn">+ Add</button>
+        </div>
+
+        <div class="metrics-row card compact-metrics">
+          <div class="metric">
+            <span class="metric-val" id="statSaved">0</span>
+            <span class="metric-lbl">Saved</span>
+          </div>
+          <div class="metric">
+            <span class="metric-val" id="statApplied">0</span>
+            <span class="metric-lbl">Applied</span>
+          </div>
+          <div class="metric">
+            <span class="metric-val" id="statInterview">0</span>
+            <span class="metric-lbl">Interview</span>
+          </div>
+        </div>
+
+        <div class="chip-scroll" id="statusChips">
+          <button class="chip active" data-status="All">All</button>
+          <button class="chip" data-status="Saved">Saved</button>
+          <button class="chip" data-status="Applied">Applied</button>
+          <button class="chip" data-status="Interview">Interview</button>
+          <button class="chip" data-status="Offer">Offer</button>
+        </div>
+
+        <div class="tracker-list" id="trackerList"></div>
+
+        <div class="backup-row">
+          <button class="btn subtle small" id="exportBtn">Export JSON</button>
+          <label class="btn subtle small file-lbl">
+            Import JSON
+            <input type="file" id="importInput" accept="application/json" hidden />
+          </label>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS ==================== -->
+      <section class="tab-panel" id="tab-settings" aria-label="Settings">
+        <div class="page-head">
+          <h1>Settings</h1>
+          <p class="muted small">Appearance, GitHub profile, and reliable daily phone reminders.</p>
+        </div>
+
+        <div class="card settings-card">
+          <h3>Appearance</h3>
+          <p class="muted small">Choose a theme that suits day reading or late-night coding.</p>
+          <div class="segmented full" id="themeSegmented">
+            <button class="seg active" data-theme-choice="system">System</button>
+            <button class="seg" data-theme-choice="light">Light</button>
+            <button class="seg" data-theme-choice="dark">Dark</button>
+          </div>
+        </div>
+
+        <div class="card settings-card">
+          <h3>GitHub Account</h3>
+          <label class="field">
+            <span class="muted small">Username</span>
+            <input type="text" id="ghUsernameInput" value="Annuraj-Tech" autocomplete="off" />
+          </label>
+          <button class="btn primary small" id="saveUserBtn">Save &amp; Sync</button>
+        </div>
+
+        <div class="card settings-card">
+          <h3>Daily Reminder Schedule</h3>
+          <div class="two-col">
+            <label class="field">
+              <span class="muted small">Internships check</span>
+              <input type="time" id="jobTimeInput" value="09:00" />
+            </label>
+            <label class="field">
+              <span class="muted small">GitHub push</span>
+              <input type="time" id="pushTimeInput" value="21:00" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary small" id="downloadIcsBtn">Add Daily Phone Alarms (.ics)</button>
+            <button class="btn subtle small" id="notifyPermBtn">Enable Web Alerts</button>
+          </div>
+          <p class="micro muted">
+            <strong>Tip for iQOO Z10 Lite 5G (Funtouch OS):</strong> Funtouch OS aggressively stops background browser tasks. Importing the generated <code>.ics</code> file into Google/System Calendar guarantees your phone rings daily at both times even when SiliconPulse is closed.
+          </p>
+        </div>
+
+        <div class="card settings-card">
+          <h3>Install on iQOO Z10 Lite 5G</h3>
+          <ol class="steps-list muted small">
+            <li>Open this page in <strong>Google Chrome</strong> on your phone.</li>
+            <li>Tap the <strong>⋮ menu</strong> → <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
+            <li>Launch <strong>SiliconPulse</strong> from your home screen for full-screen dark/light mode &amp; offline access.</li>
+          </ol>
+        </div>
+
+        <p class="footer-note muted micro">SiliconPulse · Local-first PWA · No tracking, no ads, no scraped credentials.</p>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button class="nav-item active" data-tab="tab-today">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+        </svg>
+        <span>Today</span>
+      </button>
+      <button class="nav-item" data-tab="tab-jobs">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+        </svg>
+        <span>Internships</span>
+      </button>
+      <button class="nav-item" data-tab="tab-tracker">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <span>Tracker</span>
+      </button>
+      <button class="nav-item" data-tab="tab-settings">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Internship Modal Sheet -->
+  <div class="modal-backdrop hidden" id="roleModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modalTitle">Save Internship</h2>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Close">✕</button>
+      </div>
+      <form id="roleForm">
+        <input type="hidden" id="roleId" />
+        <label class="field">
+          <span class="muted small">Role Title *</span>
+          <input type="text" id="roleTitle" placeholder="e.g. RTL Design Intern" required />
+        </label>
+        <div class="two-col">
+          <label class="field">
+            <span class="muted small">Company *</span>
+            <input type="text" id="roleCompany" placeholder="e.g. Qualcomm" required />
+          </label>
+          <label class="field">
+            <span class="muted small">Platform</span>
+            <select id="rolePlatform">
+              <option>LinkedIn</option>
+              <option>Unstop</option>
+              <option>Internshala</option>
+              <option>Career Portal</option>
+              <option>Naukri</option>
+              <option>Other</option>
+            </select>
+          </label>
+        </div>
+        <div class="two-col">
+          <label class="field">
+            <span class="muted small">Track</span>
+            <select id="roleTrack">
+              <option>VLSI / RTL</option>
+              <option>Embedded</option>
+              <option>FPGA</option>
+              <option>Analog / PCB</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="muted small">Status</span>
+            <select id="roleStatus">
+              <option>Saved</option>
+              <option>Applied</option>
+              <option>Interview</option>
+              <option>Offer</option>
+            </select>
+          </label>
+        </div>
+        <div class="two-col">
+          <label class="field">
+            <span class="muted small">Deadline</span>
+            <input type="date" id="roleDeadline" />
+          </label>
+          <label class="field">
+            <span class="muted small">Posting URL</span>
+            <input type="url" id="roleUrl" placeholder="https://..." />
+          </label>
+        </div>
+        <label class="field">
+          <span class="muted small">Notes</span>
+          <textarea id="roleNotes" rows="2" placeholder="Referral contact, required skills, test date..."></textarea>
+        </label>
+        <div class="btn-row end">
+          <button type="button" class="btn subtle" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn primary">Save Role</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
