@@ -17,6 +17,11 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
   - Pre-filtered one-tap searches for **LinkedIn Jobs**, **Unstop**, **Internshala**, **Naukri**, **Indeed India**, and **Wellfound**
   - Filter by track (`VLSI / RTL`, `Embedded`, `FPGA`, `Analog / PCB`) and recency (`24h` / `7d`)
   - Direct links to **12 official semiconductor & EDA career portals** (Texas Instruments, Qualcomm, Intel, AMD, NXP, STMicroelectronics, Infineon, Analog Devices, MediaTek, Micron, Synopsys, Cadence)
+- **Hackathons, Workshops & Events (`Events` tab):**
+  - Filter by **`All`**, **`VLSI`**, **`Embedded`**, **`Hackathons`**, and **`Workshops`**
+  - Live feeds across **Unstop**, **Devpost**, **Devfolio**, **MLH**, **HackerEarth**, **Eventbrite**, and **LinkedIn Events**
+  - Direct links to **9 flagship recurring programs** (Smart India Hackathon, Tiny Tapeout, IEEE VLSID, RISC-V Events, C2S / ChipIN Centre, TI University Program, AMD/Xilinx University Program, IEEE Events Finder, and GSoC / FOSSi)
+  - 1-tap **+ Track event** shortcut to save deadlines into your local Tracker
 - **Local Application Tracker (`Tracker` tab):**
   - Save roles, set deadlines & notes, tap to cycle `Saved → Applied → Interview → Offer`, and back up via **Export / Import JSON**
 - **Reliable Daily Phone Reminders (`Settings` tab):**
