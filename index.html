@@ -253,46 +253,90 @@
         <div class="card list-card" id="portalsList"></div>
       </section>
 
-      <!-- ==================== TAB 3: EVENTS & HACKATHONS ==================== -->
-      <section class="tab-panel" id="tab-events" aria-label="Hackathons and Workshops">
+      <!-- ==================== TAB 3: HACKATHONS ==================== -->
+      <section class="tab-panel" id="tab-hackathons" aria-label="Hackathons">
+        <div class="page-head row-between">
+          <div>
+            <h1>Hackathons</h1>
+            <p class="muted small">VLSI, Embedded, FPGA, hardware &amp; open innovation challenges.</p>
+          </div>
+          <span class="pill ok micro-pill head-pill" id="hackCountBadge">Syncing...</span>
+        </div>
+
+        <div class="chip-scroll" id="hackChips" style="margin-bottom:12px;">
+          <button class="chip active" data-hack-cat="All">All</button>
+          <button class="chip" data-hack-cat="VLSI">VLSI</button>
+          <button class="chip" data-hack-cat="Embedded">Embedded</button>
+          <button class="chip" data-hack-cat="FPGA">FPGA</button>
+          <button class="chip" data-hack-cat="Hardware">Hardware</button>
+          <button class="chip" data-hack-cat="Open">Open</button>
+        </div>
+
+        <div class="info-note">
+          <strong>Dedicated challenge hub:</strong> Verified live hackathons are automatically separated from workshops &amp; conferences. Tap <strong>+ Track</strong> to save any challenge straight to your Tracker under <strong>Hackathon</strong>.
+        </div>
+
+        <div class="section-head">
+          <h2>Verified Live Hackathons</h2>
+          <span class="pill ok micro-pill" id="liveHackSyncPill">Syncing...</span>
+        </div>
+        <div class="card-grid live-grid" id="liveHackathonsList">
+          <div class="card"><p class="muted small empty-msg">Checking verified live hackathons...</p></div>
+        </div>
+
+        <div class="section-head">
+          <h2>Hackathon Platforms</h2>
+          <button class="text-btn" id="openAddFromHacks">+ Track hackathon</button>
+        </div>
+        <div class="card-grid" id="hackathonFeedsList"></div>
+
+        <div class="section-head">
+          <h2>Flagship Hardware &amp; VLSI Hackathons</h2>
+        </div>
+        <div class="card list-card" id="flagshipHackathonsList"></div>
+      </section>
+
+      <!-- ==================== TAB 4: EVENTS & WORKSHOPS ==================== -->
+      <section class="tab-panel" id="tab-events" aria-label="Workshops and Conferences">
         <div class="page-head">
-          <h1>Events &amp; Hackathons</h1>
-          <p class="muted small">Upcoming VLSI, Embedded, FPGA &amp; general hackathons, workshops, and conferences.</p>
+          <h1>Events &amp; Workshops</h1>
+          <p class="muted small">Workshops, conferences, webinars &amp; symposia for VLSI, FPGA &amp; Embedded.</p>
         </div>
 
         <div class="chip-scroll" id="eventChips" style="margin-bottom:12px;">
           <button class="chip active" data-event-cat="All">All</button>
           <button class="chip" data-event-cat="VLSI">VLSI</button>
           <button class="chip" data-event-cat="Embedded">Embedded</button>
-          <button class="chip" data-event-cat="Hackathons">Hackathons</button>
           <button class="chip" data-event-cat="Workshops">Workshops</button>
+          <button class="chip" data-event-cat="Conferences">Conferences</button>
+          <button class="chip" data-event-cat="Webinars">Webinars</button>
         </div>
 
         <div class="info-note">
-          <strong>Live discovery feeds:</strong> Tap any platform card to open currently upcoming events, registration deadlines, and workshops. Save promising ones into your <strong>Tracker</strong> to monitor deadlines.
+          <strong>Focused learning feed:</strong> Strictly workshops, bootcamps, webinars &amp; technical conferences. Competitions and buildathons now live in the <strong>Hackathons</strong> tab.
         </div>
 
         <div class="section-head">
-          <h2>Verified Live Events</h2>
+          <h2>Verified Live Events &amp; Workshops</h2>
           <span class="pill ok micro-pill" id="liveEventsSyncPill">Syncing...</span>
         </div>
         <div class="card-grid live-grid" id="liveEventsList">
-          <div class="card"><p class="muted small empty-msg">Checking verified live hackathons &amp; events...</p></div>
+          <div class="card"><p class="muted small empty-msg">Checking verified live workshops &amp; events...</p></div>
         </div>
 
         <div class="section-head">
-          <h2>Live Event Platforms</h2>
+          <h2>Workshop &amp; Conference Platforms</h2>
           <button class="text-btn" id="openAddFromEvents">+ Track event</button>
         </div>
         <div class="card-grid" id="eventFeedsList"></div>
 
         <div class="section-head">
-          <h2>Flagship Programs &amp; Annual Events</h2>
+          <h2>Flagship Conferences &amp; Bootcamps</h2>
         </div>
         <div class="card list-card" id="flagshipEventsList"></div>
       </section>
 
-      <!-- ==================== TAB 4: TRACKER ==================== -->
+      <!-- ==================== TAB 5: TRACKER ==================== -->
       <section class="tab-panel" id="tab-tracker" aria-label="Application Tracker">
         <div class="page-head row-between">
           <div>
@@ -338,7 +382,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: SETTINGS ==================== -->
+      <!-- ==================== TAB 6: SETTINGS ==================== -->
       <section class="tab-panel" id="tab-settings" aria-label="Settings">
         <div class="page-head">
           <h1>Settings</h1>
@@ -435,7 +479,7 @@
       </section>
     </main>
 
-    <!-- Bottom Navigation Bar -->
+    <!-- 6-Tab Floating Bottom Navigation Dock -->
     <nav class="bottom-nav" aria-label="Primary navigation">
       <button class="nav-item active" data-tab="tab-today">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -449,6 +493,17 @@
           <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
         </svg>
         <span>Jobs</span>
+      </button>
+      <button class="nav-item" data-tab="tab-hackathons">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>
+        </svg>
+        <span>Hackathons</span>
       </button>
       <button class="nav-item" data-tab="tab-events">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
