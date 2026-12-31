@@ -2324,9 +2324,19 @@ async function init() {
     if (state.prefs.theme === 'system') applyTheme('system');
   });
 
-  // Register Service Worker
+  // Register Service Worker & auto-refresh once when an update replaces an existing controller
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !swReloaded) {
+        swReloaded = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.register('./sw.js')
+      .then((reg) => { reg.update().catch(() => {}); })
+      .catch(() => {});
   }
 }
 
