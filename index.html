@@ -37,10 +37,30 @@
       </div>
     </header>
 
+    <!-- Pull-to-Sync Floating Glass Indicator -->
+    <div class="ptr-indicator" id="ptrIndicator" aria-hidden="true">
+      <div class="ptr-pill">
+        <svg class="ptr-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14"/>
+          <polyline points="19 12 12 19 5 12"/>
+        </svg>
+        <span id="ptrText">Pull to sync</span>
+      </div>
+    </div>
+
     <!-- Main Scrollable Content -->
     <main class="content">
       <!-- ==================== TAB 1: TODAY ==================== -->
       <section class="tab-panel active" id="tab-today" aria-label="Today">
+        <!-- OriginOS 6 Live Status Pill -->
+        <div class="live-pill-wrap">
+          <button class="live-status-pill syncing" id="liveStatusPill" type="button" aria-live="polite" title="Tap to sync GitHub status">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="live-label" id="livePillLabel">Checking GitHub</span>
+            <span class="live-meta mono" id="livePillMeta"></span>
+          </button>
+        </div>
+
         <div class="greeting-block">
           <h1 id="greetingText">Hello, Annuraj</h1>
           <p class="muted" id="greetingSub">Stay consistent with code &amp; stay ahead of core ECE openings.</p>
@@ -244,6 +264,8 @@
           <button class="chip" data-status="Interview">Interview</button>
           <button class="chip" data-status="Offer">Offer</button>
         </div>
+
+        <p class="micro muted swipe-hint">Tip: Swipe right to advance status · Swipe left to delete.</p>
 
         <div class="tracker-list" id="trackerList"></div>
 
