@@ -1034,6 +1034,44 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
   border-radius: 50%;
   background: currentColor;
 }
+.tracked-btn {
+  background: var(--ok-soft) !important;
+  color: var(--ok) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+}
+.due-soon-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  margin-bottom: 14px;
+  border-color: rgba(251, 191, 36, 0.38);
+  background: var(--warn-soft);
+  order: 3;
+}
+.due-soon-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+}
+.due-soon-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.due-soon-main strong {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
 .live-badges {
   display: inline-flex;
   align-items: center;
@@ -1249,9 +1287,9 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
 }
 .hero-card { order: 1; }
 .today-heatmap-block { order: 2; }
-.today-reminders-block { order: 3; }
-.today-idea-block { order: 4; }
-.today-recent-block { order: 5; }
+.today-reminders-block { order: 4; }
+.today-idea-block { order: 5; }
+.today-recent-block { order: 6; }
 
 /* ==================== Desktop & Tablet Layout (>= 900px) ==================== */
 @media (min-width: 900px) {
