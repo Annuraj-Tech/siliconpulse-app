@@ -457,10 +457,10 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
   width: 100%;
   max-width: 540px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+  padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
   z-index: 30;
 }
 .nav-item {
@@ -471,8 +471,8 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 6px 4px;
-  font-size: 11px;
+  padding: 6px 2px;
+  font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
   border-radius: 10px;
