@@ -105,16 +105,47 @@ function escapeHTML(str = '') {
   ));
 }
 
-function showToast(msg) {
+function showToast(msg, options = {}) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
+  const { duration = 2400, actionLabel = '', onAction = null } = options;
+
+  clearTimeout(showToast._t);
+  clearTimeout(showToast._hideT);
+  el.textContent = '';
+
+  const textSpan = document.createElement('span');
+  textSpan.className = 'toast-msg';
+  textSpan.textContent = msg;
+  el.appendChild(textSpan);
+
+  const hideToast = () => {
+    clearTimeout(showToast._t);
+    clearTimeout(showToast._hideT);
+    el.classList.remove('show');
+    showToast._hideT = setTimeout(() => {
+      el.classList.add('hidden');
+      el.classList.remove('has-action');
+    }, 260);
+  };
+
+  if (actionLabel && typeof onAction === 'function') {
+    el.classList.add('has-action');
+    const actionBtn = document.createElement('button');
+    actionBtn.type = 'button';
+    actionBtn.className = 'toast-action';
+    actionBtn.textContent = actionLabel;
+    actionBtn.addEventListener('click', () => {
+      hideToast();
+      onAction();
+    });
+    el.appendChild(actionBtn);
+  } else {
+    el.classList.remove('has-action');
+  }
+
   el.classList.remove('hidden');
   requestAnimationFrame(() => el.classList.add('show'));
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => {
-    el.classList.remove('show');
-    setTimeout(() => el.classList.add('hidden'), 260);
-  }, 2400);
+  showToast._t = setTimeout(hideToast, duration);
 }
 
 // ---------------- OriginOS 6 Live Status Pill ----------------
@@ -931,28 +962,47 @@ function cycleRoleStatus(roleId) {
 }
 
 function removeRoleWithMotion(roleId) {
+  const idx = state.roles.findIndex((x) => x.id === roleId);
+  if (idx === -1) return;
+  const removed = state.roles[idx];
   haptic(8);
+
+  const commitRemove = () => {
+    state.roles = state.roles.filter((x) => x.id !== roleId);
+    saveRoles();
+    renderTracker();
+    showToast('Role deleted', {
+      duration: 4000,
+      actionLabel: 'Undo Delete',
+      onAction: () => {
+        if (state.roles.some((x) => x.id === removed.id)) return;
+        const insertAt = Math.min(idx, state.roles.length);
+        state.roles.splice(insertAt, 0, removed);
+        saveRoles();
+        renderTracker();
+        haptic(8);
+        showToast('Role restored');
+      }
+    });
+  };
+
   const wrap = document.querySelector(`[data-role-wrap="${CSS.escape(roleId)}"]`);
   if (wrap) {
     wrap.style.maxHeight = `${wrap.offsetHeight}px`;
     requestAnimationFrame(() => wrap.classList.add('removing'));
-    setTimeout(() => {
-      state.roles = state.roles.filter((x) => x.id !== roleId);
-      saveRoles();
-      renderTracker();
-      showToast('Removed from tracker');
-    }, 260);
+    setTimeout(commitRemove, 260);
   } else {
-    state.roles = state.roles.filter((x) => x.id !== roleId);
-    saveRoles();
-    renderTracker();
-    showToast('Removed from tracker');
+    commitRemove();
   }
 }
 
 // ---------------- Horizontal Swipe Gestures (Tracker Cards) ----------------
 function bindTrackerSwipeGestures(container) {
-  const THRESHOLD = 84;
+  const STATUS_THRESHOLD = 84;
+  const DELETE_THRESHOLD = 90;
+  const DIRECTION_RATIO = 2.5;
+  const LOCK_MIN_PX = 10;
+
   container.querySelectorAll('.swipe-wrap').forEach((wrap) => {
     const roleId = wrap.dataset.roleWrap;
     const card = wrap.querySelector('.tracker-card');
@@ -976,13 +1026,15 @@ function bindTrackerSwipeGestures(container) {
       const curY = e.touches[0].clientY;
       const moveX = curX - startX;
       const moveY = curY - startY;
+      const absX = Math.abs(moveX);
+      const absY = Math.abs(moveY);
 
       if (!lockedHorizontal) {
-        if (Math.abs(moveY) > 10 && Math.abs(moveY) > Math.abs(moveX)) {
+        if (absY > LOCK_MIN_PX && absX < absY * DIRECTION_RATIO) {
           active = false;
           return;
         }
-        if (Math.abs(moveX) > 10 && Math.abs(moveX) > Math.abs(moveY)) {
+        if (absX > LOCK_MIN_PX && absX >= absY * DIRECTION_RATIO) {
           lockedHorizontal = true;
           card.classList.add('dragging');
         } else {
@@ -990,15 +1042,16 @@ function bindTrackerSwipeGestures(container) {
         }
       }
 
-      dx = Math.max(-140, Math.min(140, moveX * 0.92));
+      dx = Math.max(-140, Math.min(140, moveX));
       card.style.transform = `translate3d(${dx}px, 0, 0)`;
       wrap.classList.toggle('show-right', dx > 20);
       wrap.classList.toggle('show-left', dx < -20);
 
-      if (Math.abs(dx) >= THRESHOLD && !crossed) {
+      const hitThreshold = dx >= STATUS_THRESHOLD || dx <= -DELETE_THRESHOLD;
+      if (hitThreshold && !crossed) {
         crossed = true;
         haptic(8);
-      } else if (Math.abs(dx) < THRESHOLD && crossed) {
+      } else if (!hitThreshold && crossed) {
         crossed = false;
       }
     }, { passive: true });
@@ -1006,11 +1059,11 @@ function bindTrackerSwipeGestures(container) {
     const finishSwipe = () => {
       if (!active && !lockedHorizontal) return;
       card.classList.remove('dragging');
-      if (dx >= THRESHOLD) {
+      if (dx >= STATUS_THRESHOLD) {
         card.style.transform = 'translate3d(0, 0, 0)';
         wrap.classList.remove('show-right', 'show-left');
         cycleRoleStatus(roleId);
-      } else if (dx <= -THRESHOLD) {
+      } else if (dx <= -DELETE_THRESHOLD) {
         card.style.transform = 'translate3d(-110%, 0, 0)';
         removeRoleWithMotion(roleId);
       } else {
