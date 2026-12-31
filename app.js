@@ -1,4 +1,4 @@
-/* SiliconPulse — Local-first PWA for Annuraj (iQOO Z10 Lite 5G) */
+/* SiliconPulse — Local-first responsive PWA for Annuraj */
 
 const STORAGE_KEYS = {
   prefs: 'sp_prefs_v1',
