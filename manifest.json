@@ -1,7 +1,7 @@
 {
   "name": "SiliconPulse — GitHub & VLSI Tracker",
   "short_name": "SiliconPulse",
-  "description": "Smart daily GitHub push reminder and VLSI/Embedded Systems internship hub built for Annuraj's iQOO Z10 Lite 5G.",
+  "description": "Smart daily GitHub push reminder and VLSI/Embedded Systems internship & hackathon hub.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
