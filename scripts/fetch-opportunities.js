@@ -322,7 +322,7 @@ function parseMarkdownInternshipTable(md, sourceName, forceIndia = false) {
     const url = linkM[1];
     if (/simplify\.jobs\/p\/|github\.com\/.*\/actions|img\.shields\.io/i.test(url)) continue;
 
-    const cleanCols = cols.map((c) => decodeEntities(c.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')));
+    const cleanCols = cols.map((c) => decodeEntities(c.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).replace(/\*\*|__/g, '').trim());
     const company = cleanCols[0] || 'Company';
     const role = cleanCols[1] || cleanCols[0] || '';
     const location = cleanCols[2] || (forceIndia ? 'India' : 'Check posting');
@@ -769,6 +769,17 @@ async function filterVerified(items) {
   return verified;
 }
 
+function isExpiredDeadline(deadlineIso, todayIso) {
+  if (!deadlineIso || !/^\d{4}-\d{2}-\d{2}$/.test(deadlineIso)) return false;
+  return deadlineIso < todayIso;
+}
+
+function makeContentKey(item) {
+  const org = String(item.org || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const title = String(item.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return `${item.kind || 'event'}::${org}::${title}`;
+}
+
 // ---------------- Main ----------------
 
 async function main() {
@@ -791,10 +802,12 @@ async function main() {
     console.log(`  - ${r.name}: ok=${r.ok}, matched=${r.items.length}`);
   }
 
-  // Deduplicate by normalized URL, normalize schema fields, attach region + relevance score
+  // Deduplicate by normalized URL, normalize schema fields, drop expired deadlines, attach region + score
   const runFetchedAt = new Date().toISOString();
+  const todayIso = runFetchedAt.slice(0, 10);
   const seen = new Set();
-  const deduped = [];
+  const candidates = [];
+  let droppedExpired = 0;
   for (const item of rawItems) {
     const norm = normalizeUrl(item.url);
     if (!norm || seen.has(norm)) continue;
@@ -805,6 +818,11 @@ async function main() {
     const region = item.regionHint || classifyRegion(item.location, textBlob, mode);
     const category = normalizeCategory(item);
     const deadline = normalizeDeadline(item.deadline);
+
+    if (isExpiredDeadline(deadline, todayIso)) {
+      droppedExpired++;
+      continue;
+    }
 
     const enriched = {
       ...item,
@@ -818,12 +836,25 @@ async function main() {
     delete enriched.regionHint;
     delete enriched.modeHint;
     enriched.score = computeRelevanceScore(enriched);
-    deduped.push(enriched);
+    candidates.push(enriched);
   }
 
-  // Sort candidates by score DESC before verifying so top India/VLSI items are always prioritized
-  deduped.sort((a, b) => (b.score - a.score) || (b.date || '').localeCompare(a.date || ''));
-  console.log(`[SiliconPulse] Deduplicated candidates: ${deduped.length}`);
+  // Sort by score DESC, then freshest deadline/date DESC before org+title dedupe so the newest listing wins
+  candidates.sort((a, b) => (b.score - a.score) || ((b.deadline || b.date || '').localeCompare(a.deadline || a.date || '')));
+
+  const seenContent = new Set();
+  const deduped = [];
+  let droppedDupes = 0;
+  for (const item of candidates) {
+    const contentKey = makeContentKey(item);
+    if (contentKey.length > 10 && seenContent.has(contentKey)) {
+      droppedDupes++;
+      continue;
+    }
+    seenContent.add(contentKey);
+    deduped.push(item);
+  }
+  console.log(`[SiliconPulse] Active deduplicated candidates: ${deduped.length} (dropped ${droppedExpired} expired, ${droppedDupes} org+title dupes)`);
 
   // Cap verification batch cleanly at top 140 highest-scoring candidates so CI stays fast
   const toVerify = deduped.slice(0, 140);
@@ -861,6 +892,8 @@ async function main() {
       fetchedSources: results.filter((r) => r.ok).length,
       totalSources: results.length,
       matched: deduped.length,
+      droppedExpired,
+      droppedDupes,
       verified: verified.length,
       internships: internships.length,
       events: events.length,
