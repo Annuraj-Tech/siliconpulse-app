@@ -15,6 +15,7 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
   - Shows **Pushed Today ✓** vs **Push Pending**, active streak days, pushes today, public repo count, countdown to midnight, live rate-limit readout, and offline cache fallback
 - **Smart Daily Micro-Project Idea:** Rotates daily through 14 focused ECE ideas (Verilog RTL, FPGA/HLS, Verilog-A/sEKV, PCB, Embedded, Verification) with a `Shuffle` button
 - **VLSI & Embedded Internship Hub (`Internships` tab):**
+  - Compact **Quick Copy Links** bar at the top of the tab with 1-tap copy chips for your **GitHub**, **LinkedIn**, **Portfolio/Resume**, and **Email** (configured in Settings) with micro-haptic and toast confirmation
   - Pre-filtered one-tap searches for **LinkedIn Jobs**, **Unstop**, **Internshala**, **Naukri**, **Indeed India**, and **Wellfound**
   - Filter by track (`VLSI / RTL`, `Embedded`, `FPGA`, `Analog / PCB`) and recency (`24h` / `7d`)
   - Direct links to **12 official semiconductor & EDA career portals** (Texas Instruments, Qualcomm, Intel, AMD, NXP, STMicroelectronics, Infineon, Analog Devices, MediaTek, Micron, Synopsys, Cadence)
@@ -29,6 +30,7 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
   - Direct links to **9 flagship recurring programs** (Smart India Hackathon, Tiny Tapeout, IEEE VLSID, RISC-V Events, C2S / ChipIN Centre, TI University Program, AMD/Xilinx University Program, IEEE Events Finder, and GSoC / FOSSi)
   - 1-tap **+ Track event** shortcut to save deadlines into your local Tracker
 - **Local Application Tracker (`Tracker` tab):**
+  - **`Smart Paste from Clipboard`** button at the top of the Save Internship modal auto-extracts any URL, detects the **Platform** from its domain (`linkedin.com` → `LinkedIn`, `unstop.com` → `Unstop`, etc.), and infers **Track**, **Role Title**, and **Company** from pasted text
   - Save roles, set deadlines & notes, tap or swipe to cycle `Saved → Applied → Interview → Offer`, and back up via **Export / Import JSON**
   - Displays color-coded deadline urgency pills (**`Due Today`**, **`3d left`**, **`Overdue`**), automatically sorts nearest upcoming deadlines to the top, and provides a **`Calendar Alert`** button that downloads a single-event `.ics` alarm for **9:00 AM the day before** the deadline (including the application URL)
 - **Reliable Daily Phone Reminders (`Settings` tab):**
