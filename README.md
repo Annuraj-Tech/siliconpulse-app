@@ -28,7 +28,8 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
   - Direct links to **9 flagship recurring programs** (Smart India Hackathon, Tiny Tapeout, IEEE VLSID, RISC-V Events, C2S / ChipIN Centre, TI University Program, AMD/Xilinx University Program, IEEE Events Finder, and GSoC / FOSSi)
   - 1-tap **+ Track event** shortcut to save deadlines into your local Tracker
 - **Local Application Tracker (`Tracker` tab):**
-  - Save roles, set deadlines & notes, tap to cycle `Saved → Applied → Interview → Offer`, and back up via **Export / Import JSON**
+  - Save roles, set deadlines & notes, tap or swipe to cycle `Saved → Applied → Interview → Offer`, and back up via **Export / Import JSON**
+  - Displays color-coded deadline urgency pills (**`Due Today`**, **`3d left`**, **`Overdue`**), automatically sorts nearest upcoming deadlines to the top, and provides a **`Calendar Alert`** button that downloads a single-event `.ics` alarm for **9:00 AM the day before** the deadline (including the application URL)
 - **Reliable Daily Phone Reminders (`Settings` tab):**
   - Default schedule: **9:00 AM** (VLSI & Embedded internships) & **9:00 PM** (GitHub push reminder) — both editable
   - **1-tap `.ics` Recurring Calendar Alarms** — guarantees native daily notifications on **iQOO Z10 Lite 5G / Funtouch OS** even when background browser tasks are killed
