@@ -14,7 +14,20 @@ const DEFAULT_PREFS = {
   theme: 'system',
   jobTime: '09:00',
   pushTime: '21:00',
-  alertsEnabled: false
+  alertsEnabled: false,
+  quickLinks: {
+    github: 'https://github.com/Annuraj-Tech',
+    linkedin: 'https://www.linkedin.com/in/annuraj',
+    resume: '',
+    email: 'annuraj0524@gmail.com'
+  }
+};
+
+const QUICK_LINK_LABELS = {
+  github: 'GitHub URL',
+  linkedin: 'LinkedIn URL',
+  resume: 'Resume link',
+  email: 'Email'
 };
 
 const STATUS_CYCLE = ['Saved', 'Applied', 'Interview', 'Offer'];
@@ -66,6 +79,10 @@ function loadArray(key) {
 }
 
 state.roles = loadArray(STORAGE_KEYS.roles);
+state.prefs.quickLinks = {
+  ...DEFAULT_PREFS.quickLinks,
+  ...(state.prefs.quickLinks && typeof state.prefs.quickLinks === 'object' ? state.prefs.quickLinks : {})
+};
 
 function savePrefs() {
   localStorage.setItem(STORAGE_KEYS.prefs, JSON.stringify(state.prefs));
@@ -1270,12 +1287,184 @@ function handleIncomingShareTarget() {
   showToast('Shared link loaded into Tracker');
 }
 
+// ---------------- Quick Copy Links (Jobs Tab) ----------------
+function refreshQuickCopyUI() {
+  const ql = state.prefs.quickLinks || DEFAULT_PREFS.quickLinks;
+  document.querySelectorAll('#quickCopyBar [data-copy-key]').forEach((btn) => {
+    const val = (ql[btn.dataset.copyKey] || '').trim();
+    btn.classList.toggle('is-empty', !val);
+  });
+  const map = {
+    qcGithubInput: ql.github || '',
+    qcLinkedinInput: ql.linkedin || '',
+    qcResumeInput: ql.resume || '',
+    qcEmailInput: ql.email || ''
+  };
+  for (const [id, val] of Object.entries(map)) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  }
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+async function copyQuickLink(key, btnEl) {
+  const label = QUICK_LINK_LABELS[key] || 'Link';
+  const val = ((state.prefs.quickLinks && state.prefs.quickLinks[key]) || '').trim();
+  haptic(8);
+  if (!val) {
+    showToast(`Set your ${label} in Settings first`);
+    return;
+  }
+  const ok = await copyTextToClipboard(val);
+  if (!ok) {
+    showToast(`Could not copy ${label}`);
+    return;
+  }
+  if (btnEl) {
+    btnEl.classList.add('copied');
+    clearTimeout(btnEl._copyTimer);
+    btnEl._copyTimer = setTimeout(() => btnEl.classList.remove('copied'), 1200);
+  }
+  showToast(`Copied ${label}`);
+}
+
+// ---------------- Smart Paste from Clipboard (Tracker Modal) ----------------
+function detectPlatformFromText(text) {
+  const s = String(text || '').toLowerCase();
+  if (s.includes('linkedin')) return 'LinkedIn';
+  if (s.includes('unstop')) return 'Unstop';
+  if (s.includes('devpost')) return 'Devpost';
+  if (s.includes('devfolio')) return 'Devfolio';
+  if (s.includes('mlh.io') || /\bmlh\b/.test(s)) return 'MLH';
+  if (s.includes('internshala')) return 'Internshala';
+  if (s.includes('naukri')) return 'Naukri';
+  if (s.includes('eventbrite') || s.includes('lu.ma')) return 'Eventbrite / Luma';
+  return '';
+}
+
+function parseSmartPaste(rawText) {
+  const raw = String(rawText || '').trim();
+  const urlMatch = raw.match(/https?:\/\/[^\s"'<>)\]]+/i);
+  const url = urlMatch ? urlMatch[0].replace(/[.,;:!?]+$/, '') : '';
+
+  const noisePrefix = /^(?:check out (?:this )?(?:job|internship|opportunity|role|event|hackathon|post) on [a-z\s]+:|i found this (?:job|internship|opportunity|role|post) on [a-z\s]+:|sharing this:|apply now:|view job:|hiring alert:?)\s*/i;
+  const platformNoise = /^(?:linkedin|unstop|internshala|naukri|devpost|devfolio|mlh|eventbrite|apply now|jobs?|careers?|hiring)$/i;
+
+  const notesNoise = /^(?:apply(?:\s+(?:here|now|on|at))?|register(?:\s+(?:here|now|on|at))?|link|url|details?|more info)[:\s-]*$/i;
+  const lines = raw
+    .replace(/https?:\/\/[^\s"'<>)\]]+/gi, ' ')
+    .split(/\r?\n/)
+    .map((line) => line.replace(noisePrefix, '').replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length >= 2 && !notesNoise.test(line));
+
+  let title = '';
+  let company = '';
+  if (lines.length) {
+    const first = lines[0];
+    const hiringMatch = first.match(/^(.{2,60}?)\s+(?:is\s+)?hiring(?:\s+for)?\s+(.{2,90})$/i);
+    const atMatch = first.match(/^(.{2,90}?)\s+(?:at|@)\s+(.{2,60})$/i);
+    const sepMatch = first.match(/^(.{2,90}?)\s+[|\u2013\u2014\-]\s+(.{2,60})$/);
+
+    if (hiringMatch) {
+      company = hiringMatch[1].trim();
+      title = hiringMatch[2].trim();
+    } else if (atMatch && !platformNoise.test(atMatch[2].trim())) {
+      title = atMatch[1].trim();
+      company = atMatch[2].trim();
+    } else if (sepMatch && !platformNoise.test(sepMatch[2].trim())) {
+      title = sepMatch[1].trim();
+      company = sepMatch[2].trim();
+    } else {
+      title = first;
+    }
+  }
+
+  title = title.replace(/[.,;:]+$/, '').slice(0, 90);
+  company = company.replace(/[.,;:]+$/, '').slice(0, 60);
+
+  const notes = lines.length > 1 ? lines.slice(1).join(' · ').slice(0, 300) : '';
+  const platform = url ? detectPlatformFromUrl(url) : (detectPlatformFromText(raw) || 'Other');
+  const track = detectTrackFromText(`${title} ${company} ${lines.join(' ')} ${url}`);
+
+  return { url, platform, track, title, company, notes };
+}
+
+async function smartPasteIntoModal() {
+  const btn = document.getElementById('smartPasteBtn');
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+    showToast('Clipboard read unavailable — paste manually');
+    return;
+  }
+  let text = '';
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    showToast('Clipboard access blocked — allow paste or long-press');
+    return;
+  }
+  if (!text || !text.trim()) {
+    showToast('Clipboard is empty');
+    return;
+  }
+
+  const parsed = parseSmartPaste(text);
+  if (parsed.url) document.getElementById('roleUrl').value = parsed.url;
+  if (parsed.title) document.getElementById('roleTitle').value = parsed.title;
+  if (parsed.company && (!document.getElementById('roleCompany').value.trim() || parsed.company)) {
+    document.getElementById('roleCompany').value = parsed.company;
+  }
+  if (parsed.platform) document.getElementById('rolePlatform').value = parsed.platform;
+  if (parsed.track) document.getElementById('roleTrack').value = parsed.track;
+  const notesEl = document.getElementById('roleNotes');
+  if (parsed.notes && !notesEl.value.trim()) {
+    notesEl.value = parsed.notes;
+  }
+
+  haptic(8);
+  if (btn) {
+    btn.classList.add('pasted');
+    clearTimeout(btn._pasteTimer);
+    btn._pasteTimer = setTimeout(() => btn.classList.remove('pasted'), 1300);
+  }
+  const summaryParts = ['Pasted'];
+  if (parsed.platform && parsed.platform !== 'Other') summaryParts.push(parsed.platform);
+  if (parsed.track && parsed.track !== 'Other') summaryParts.push(parsed.track);
+  showToast(summaryParts.length > 1 ? summaryParts.join(' · ') : 'Clipboard details extracted');
+}
+
 // ---------------- Init ----------------
 async function init() {
   applyTheme(state.prefs.theme);
   document.getElementById('ghUsernameInput').value = state.prefs.username;
   document.getElementById('ghTokenInput').value = state.prefs.token || '';
   updatePatStatusLabel();
+  refreshQuickCopyUI();
   document.getElementById('jobTimeInput').value = state.prefs.jobTime;
   document.getElementById('pushTimeInput').value = state.prefs.pushTime;
 
@@ -1379,7 +1568,13 @@ async function init() {
     });
   });
 
+  // Quick Copy Links (Jobs tab)
+  document.querySelectorAll('#quickCopyBar [data-copy-key]').forEach((btn) => {
+    btn.addEventListener('click', () => copyQuickLink(btn.dataset.copyKey, btn));
+  });
+
   // Tracker modal
+  document.getElementById('smartPasteBtn')?.addEventListener('click', smartPasteIntoModal);
   document.getElementById('addRoleBtn').addEventListener('click', () => openModal());
   document.getElementById('openAddFromJobs').addEventListener('click', () => openModal());
   document.getElementById('closeModalBtn').addEventListener('click', closeModal);
@@ -1474,6 +1669,18 @@ async function init() {
     updatePatStatusLabel();
     updateHeaderAndCountdown();
     fetchGitHub(true);
+  });
+  document.getElementById('saveQuickCopyBtn')?.addEventListener('click', () => {
+    haptic(8);
+    state.prefs.quickLinks = {
+      github: (document.getElementById('qcGithubInput').value || '').trim(),
+      linkedin: (document.getElementById('qcLinkedinInput').value || '').trim(),
+      resume: (document.getElementById('qcResumeInput').value || '').trim(),
+      email: (document.getElementById('qcEmailInput').value || '').trim()
+    };
+    savePrefs();
+    refreshQuickCopyUI();
+    showToast('Quick copy links saved');
   });
   document.getElementById('jobTimeInput').addEventListener('change', (e) => {
     state.prefs.jobTime = e.target.value || '09:00';
