@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siliconpulse-v1';
+const CACHE_NAME = 'siliconpulse-v2';
 const APP_SHELL = [
   './',
   './index.html',
