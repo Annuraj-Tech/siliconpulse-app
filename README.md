@@ -9,9 +9,10 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
 ## Features
 
 - **Live GitHub Push Tracker (`Today` tab):**
-  - Connects to GitHub's public API for `@Annuraj-Tech` (editable in Settings)
-  - Shows **Pushed Today ✓** vs **Push Pending**, active streak days, pushes today, public repo count, countdown to midnight, and recent push activity
-  - Offline cache fallback via `localStorage`
+  - Connects to GitHub's REST API for `@Annuraj-Tech` (editable in Settings) with **ETag / `If-None-Match` (`304 Not Modified`)** caching so unchanged refreshes do **not** consume your `60 req/hr` quota
+  - Optional read-only **GitHub Personal Access Token** (stored strictly in local `localStorage`) boosts quota to **`5,000 req/hr`** and includes **private repo** pushes in your daily streak
+  - Renders a lightweight inline **SVG 28-day contribution activity bar/heatmap** with tap-to-inspect daily counts
+  - Shows **Pushed Today ✓** vs **Push Pending**, active streak days, pushes today, public repo count, countdown to midnight, live rate-limit readout, and offline cache fallback
 - **Smart Daily Micro-Project Idea:** Rotates daily through 14 focused ECE ideas (Verilog RTL, FPGA/HLS, Verilog-A/sEKV, PCB, Embedded, Verification) with a `Shuffle` button
 - **VLSI & Embedded Internship Hub (`Internships` tab):**
   - Pre-filtered one-tap searches for **LinkedIn Jobs**, **Unstop**, **Internshala**, **Naukri**, **Indeed India**, and **Wellfound**
