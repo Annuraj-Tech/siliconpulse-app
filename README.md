@@ -24,10 +24,15 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
   - `scripts/fetch-opportunities.js` queries public unauthenticated sources (**Unstop Public API**, **Devfolio Public API**, **Devpost JSON API**, **MLH Events**, **FOSSi Foundation / RISC-V / Tiny Tapeout / ChipIN (C2S) / IEEE Spectrum / Hackaday feeds**, and global + India **GitHub internship repos** including `SimplifyJobs/Summer2027-Internships`, `Paulie-Aditya/india-internships-and-fresher-jobs`, `zagaris/hardware-internships-2027`, and `resumax/tech-internships`)
   - Scores & prioritizes roles/events mentioning **India / Bengaluru / Hyderabad / Noida / Pune / Chennai / Remote** and core **VLSI / ASIC / Verilog / SystemVerilog / FPGA / Embedded / Firmware / PCB** terms, excludes noisy non-ECE titles, deduplicates URLs, **verifies HTTP `200`** on every link, attaches a **`India` / `Remote` / `Global` region badge**, and commits `data/live-opportunities.json`
   - Verified cards render in the **Jobs** and **Events** tabs with a **`Verified Live`** badge and 1-tap **`+ Track`** button alongside your static portal shortcuts
-- **Hackathons, Workshops & Events (`Events` tab):**
-  - Filter by **`All`**, **`VLSI`**, **`Embedded`**, **`Hackathons`**, and **`Workshops`**
-  - Live feeds across **Unstop**, **Devpost**, **Devfolio**, **MLH**, **HackerEarth**, **Eventbrite**, and **LinkedIn Events**
-  - Direct links to **9 flagship recurring programs** (Smart India Hackathon, Tiny Tapeout, IEEE VLSID, RISC-V Events, C2S / ChipIN Centre, TI University Program, AMD/Xilinx University Program, IEEE Events Finder, and GSoC / FOSSi)
+- **Dedicated Hackathons Hub (`Hackathons` tab):**
+  - Header with live count badge of verified active hackathons
+  - Filter by **`All`**, **`VLSI`**, **`Embedded`**, **`FPGA`**, **`Hardware`**, and **`Open`**
+  - **Verified Live Hackathons** pulled strictly from hackathon-classified listings in `data/live-opportunities.json` with 1-tap **`+ Track`** buttons (pre-filling Tracker Track as **`Hackathon`**)
+  - **Hackathon Platforms** (`Devpost`, `Devfolio`, `Unstop`, `MLH`, `HackerEarth`, `Kaggle / Hardware Challenges`) and **Flagship Hardware & VLSI Hackathons** (`Smart India Hackathon`, `Tiny Tapeout`, `IEEE CASS / VLSID Contests`, `RISC-V Challenges`, `ChipIN / C2S`)
+- **Workshops, Conferences & Webinars (`Events` tab):**
+  - Refocused exclusively on **Workshops**, **Conferences**, **Webinars**, and **Symposia** (no hackathon clutter)
+  - Filter by **`All`**, **`VLSI`**, **`Embedded`**, **`Workshops`**, **`Conferences`**, and **`Webinars`**
+  - Flagship programs including **IEEE VLSID**, **DAC**, **ICCAD**, **RISC-V Summit**, **Semiconductor Bootcamps / ChipIN (C2S)**, **TI University Program**, **AMD/Xilinx University Program**, and **IEEE Webinars Finder**
   - 1-tap **+ Track event** shortcut to save deadlines into your local Tracker
 - **Local Application Tracker (`Tracker` tab):**
   - **`Smart Paste from Clipboard`** button at the top of the Save Internship modal auto-extracts any URL, detects the **Platform** from its domain (`linkedin.com` → `LinkedIn`, `unstop.com` → `Unstop`, etc.), and infers **Track**, **Role Title**, and **Company** from pasted text
@@ -61,7 +66,7 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
 
 ```text
 siliconpulse-app/
-├── index.html          # Mobile-first 4-tab app shell & modal sheet
+├── index.html          # Mobile-first 6-tab app shell & modal sheet
 ├── styles.css          # Modest Light/Dark/System design system
 ├── app.js              # GitHub API tracker, feeds, CRUD tracker, .ics generator
 ├── manifest.json       # PWA manifest (standalone, portrait, maskable icons)
