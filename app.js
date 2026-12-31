@@ -21,6 +21,7 @@ let state = {
   prefs: loadJSON(STORAGE_KEYS.prefs, DEFAULT_PREFS),
   roles: loadJSON(STORAGE_KEYS.roles, []),
   feeds: { platforms: [], portals: [], eventFeeds: [], flagshipEvents: [], ideas: [] },
+  live: { updatedAt: null, internships: [], events: [] },
   activeTrack: 'All',
   activeWindow: 'day',
   activeEventCat: 'All',
@@ -414,6 +415,126 @@ function renderEvents() {
     : '<p class="muted small empty-msg">No flagship entries in this filter — tap All to view every program.</p>';
 }
 
+// ---------------- Verified Live Opportunities (GitHub Actions JSON) ----------------
+function formatRelativeUpdate(iso) {
+  if (!iso) return 'Awaiting first 12h sync';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Updated';
+  const mins = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60000));
+  if (mins < 60) return `Verified ${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 48) return `Verified ${hrs}h ago`;
+  return `Verified ${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
+}
+
+function buildLiveCardHTML(item, idx, kind) {
+  const metaParts = [item.org, item.location, item.date || item.deadline].filter(Boolean);
+  return `
+    <div class="card live-card">
+      <div class="feed-top">
+        <span class="verified-badge">Verified Live</span>
+        <span class="feed-track">${escapeHTML(kind === 'internship' ? item.track : item.category)} · ${escapeHTML(item.platform)}</span>
+      </div>
+      <h3>${escapeHTML(item.title)}</h3>
+      <div class="live-card-meta">${metaParts.map((m) => `<span>${escapeHTML(m)}</span>`).join('')}</div>
+      ${item.summary ? `<p class="muted small">${escapeHTML(item.summary)}</p>` : ''}
+      <div class="live-card-actions">
+        <a class="text-btn" href="${escapeHTML(item.url)}" target="_blank" rel="noopener">Open Posting ↗</a>
+        <button class="btn subtle small" data-track-live="${kind}:${idx}">+ Track</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindLiveTrackButtons(container, items, kind) {
+  container.querySelectorAll('[data-track-live]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.trackLive.split(':')[1]);
+      const item = items[idx];
+      if (!item) return;
+      haptic(8);
+      openModal({
+        id: '',
+        title: item.title,
+        company: item.org || item.platform,
+        platform: item.platform === 'GitHub Repo' ? 'Career Portal' : item.platform,
+        track: kind === 'internship' ? (item.track || 'VLSI / RTL') : (item.category === 'Workshops' ? 'Workshop' : 'Hackathon'),
+        status: 'Saved',
+        deadline: /^\d{4}-\d{2}-\d{2}$/.test(item.deadline || '') ? item.deadline : '',
+        url: item.url,
+        notes: item.summary || ''
+      });
+    });
+  });
+}
+
+function renderLiveInternships() {
+  const list = document.getElementById('liveInternshipsList');
+  const pill = document.getElementById('liveJobsSyncPill');
+  if (!list || !pill) return;
+
+  const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
+  const all = Array.isArray(state.live.internships) ? state.live.internships : [];
+  const filtered = all.filter((item) => state.activeTrack === 'All' || item.track === state.activeTrack);
+
+  pill.textContent = all.length ? `${filtered.length} Live · ${updatedLabel}` : updatedLabel;
+  pill.className = 'pill micro-pill ' + (all.length ? 'ok' : '');
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="card"><p class="muted small empty-msg">${
+      all.length
+        ? 'No verified live internships match this track right now — tap All or check the live job feeds below.'
+        : 'GitHub Actions refreshes verified HTTP-200 listings every 12 hours. Use the live portal feeds below anytime.'
+    }</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((item, idx) => buildLiveCardHTML(item, idx, 'internship')).join('');
+  bindLiveTrackButtons(list, filtered, 'internship');
+}
+
+function renderLiveEvents() {
+  const list = document.getElementById('liveEventsList');
+  const pill = document.getElementById('liveEventsSyncPill');
+  if (!list || !pill) return;
+
+  const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
+  const all = Array.isArray(state.live.events) ? state.live.events : [];
+  const filtered = all.filter((item) => state.activeEventCat === 'All' || item.category === state.activeEventCat);
+
+  pill.textContent = all.length ? `${filtered.length} Live · ${updatedLabel}` : updatedLabel;
+  pill.className = 'pill micro-pill ' + (all.length ? 'ok' : '');
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="card"><p class="muted small empty-msg">${
+      all.length
+        ? 'No verified live events match this category right now — tap All or explore the platforms below.'
+        : 'GitHub Actions refreshes verified HTTP-200 hackathons & events every 12 hours. Use the live event feeds below anytime.'
+    }</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((item, idx) => buildLiveCardHTML(item, idx, 'event')).join('');
+  bindLiveTrackButtons(list, filtered, 'event');
+}
+
+async function fetchLiveOpportunities() {
+  try {
+    const res = await fetch(`./data/live-opportunities.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    state.live = {
+      updatedAt: data.updatedAt || null,
+      internships: Array.isArray(data.internships) ? data.internships : [],
+      events: Array.isArray(data.events) ? data.events : []
+    };
+  } catch {
+    // Keep default empty state; static portal feeds remain available
+  }
+  renderLiveInternships();
+  renderLiveEvents();
+}
+
 // ---------------- Tracker CRUD ----------------
 function renderTracker() {
   const counts = { Saved: 0, Applied: 0, Interview: 0, Offer: 0 };
@@ -801,6 +922,7 @@ async function init() {
 
   renderTracker();
   fetchGitHub(false);
+  fetchLiveOpportunities();
 
   // Navigation listeners
   document.querySelectorAll('.nav-item').forEach((btn) => {
@@ -838,6 +960,7 @@ async function init() {
       c.classList.add('active');
       state.activeTrack = c.dataset.track;
       renderFeeds();
+      renderLiveInternships();
     });
   });
   document.querySelectorAll('.filter-bar .seg').forEach((s) => {
@@ -854,6 +977,7 @@ async function init() {
       c.classList.add('active');
       state.activeEventCat = c.dataset.eventCat;
       renderEvents();
+      renderLiveEvents();
     });
   });
   document.getElementById('openAddFromEvents')?.addEventListener('click', () => {
