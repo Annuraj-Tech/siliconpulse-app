@@ -1227,3 +1227,351 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
   background: var(--ok-soft);
   color: var(--ok);
 }
+
+/* ==================== Mobile-First Responsive Helpers (< 900px Untouched) ==================== */
+.sidebar-head,
+.sidebar-footer,
+.desk-only-metric,
+.desk-only-val,
+.desk-quick-advance {
+  display: none;
+}
+.nav-links {
+  display: contents;
+}
+.today-grid {
+  display: flex;
+  flex-direction: column;
+}
+.today-main,
+.today-side {
+  display: contents;
+}
+.hero-card { order: 1; }
+.today-heatmap-block { order: 2; }
+.today-reminders-block { order: 3; }
+.today-idea-block { order: 4; }
+.today-recent-block { order: 5; }
+
+/* ==================== Desktop & Tablet Layout (>= 900px) ==================== */
+@media (min-width: 900px) {
+  .topbar,
+  .ptr-indicator,
+  .live-pill-wrap,
+  .swipe-hint,
+  .mob-only-val {
+    display: none !important;
+  }
+
+  .desk-only-metric,
+  .desk-only-val {
+    display: block;
+  }
+  .desk-quick-advance {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Global Keyboard Focus & Pointer Polish */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Fixed Left Sidebar (transforms 6-tab bottom dock) */
+  .bottom-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    transform: none;
+    width: 240px;
+    max-width: 240px;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+    border-right: 1px solid var(--glass-border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 16px;
+    background: var(--glass-dock);
+    box-shadow: 2px 0 24px rgba(15, 23, 42, 0.06);
+  }
+
+  .sidebar-head {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 2px 6px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-head .brand-name { font-size: 16.5px; }
+  .sidebar-status {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 7px 12px;
+    font-size: 12px;
+    box-shadow: none;
+  }
+
+  .nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+  }
+  .nav-item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    position: relative;
+  }
+  .nav-item svg {
+    width: 19px;
+    height: 19px;
+  }
+  .nav-item:hover:not(.active) {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+  .nav-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .nav-item.active svg { transform: none; }
+
+  .sidebar-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .sidebar-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: 11px;
+    border: 1px solid var(--glass-border);
+    background: var(--surface-alt);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--spring), border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  }
+  .sidebar-action-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .sidebar-action-btn.spinning svg {
+    animation: spin 0.72s linear infinite;
+  }
+
+  /* Spacious Centered Main App Shell */
+  .app-shell {
+    max-width: none;
+    margin: 0 0 0 240px;
+    min-height: 100dvh;
+  }
+  .content {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 32px 48px;
+  }
+
+  h1 { font-size: 30px; }
+  h2 { font-size: 15.5px; }
+  .greeting-block, .page-head { margin-bottom: 18px; }
+  .section-head { margin: 24px 2px 10px; }
+
+  /* Today Tab: 2-Column Asymmetric Grid with Sticky Right Column */
+  .today-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .today-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .today-side {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 24px;
+    min-width: 0;
+  }
+  .today-side .today-reminders-block .section-head {
+    margin-top: 0;
+  }
+  .hero-card { padding: 22px 24px; }
+  .hero-title { font-size: 22px; }
+  .status-ring { width: 88px; height: 88px; }
+  .hero-metrics {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .heatmap-card { padding: 18px 20px 14px; }
+  .today-main .card-grid,
+  .today-main .list-card { width: 100%; }
+
+  /* Clean Horizontal Toolbar Row on Jobs & Hackathons */
+  .sfs-toolbar {
+    display: grid;
+    grid-template-columns: minmax(260px, 1.15fr) minmax(260px, 1fr);
+    gap: 10px 16px;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .sfs-toolbar .search-bar { grid-column: 1 / 2; }
+  .sfs-toolbar > .chip-scroll { grid-column: 2 / 3; }
+  .sfs-toolbar .sfs-row { grid-column: 1 / 2; }
+  .sfs-toolbar .sfs-meta-row { grid-column: 2 / 3; }
+
+  .quick-copy-bar {
+    max-width: 520px;
+    margin-bottom: 14px;
+  }
+
+  /* Responsive Multi-Column Opportunity Grids (Jobs, Hackathons, Events) */
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  #portalsList,
+  #flagshipHackathonsList,
+  #flagshipEventsList {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  #portalsList .list-item,
+  #flagshipHackathonsList .list-item,
+  #flagshipEventsList .list-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--spring), border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  }
+  #portalsList .list-item:hover,
+  #flagshipHackathonsList .list-item:hover,
+  #flagshipEventsList .list-item:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: var(--shadow-float);
+  }
+
+  /* Hover Elevation on Discovery Cards */
+  .feed-card:hover,
+  .live-card:hover,
+  .tracker-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: var(--shadow-float);
+  }
+  .feed-card,
+  .live-card {
+    transition: transform var(--dur-fast) var(--spring), border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  }
+
+  /* Tracker Tab: 4-Column Metric Row + Multi-Column Card Grid */
+  .compact-metrics {
+    grid-template-columns: repeat(4, 1fr);
+    padding: 16px 20px;
+  }
+  .tracker-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+    align-items: start;
+    margin-top: 12px;
+  }
+  .swipe-wrap {
+    overflow: visible;
+  }
+  .swipe-bg { display: none; }
+  .tracker-card {
+    transition: transform var(--dur-fast) var(--spring), border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  }
+  .tracker-actions {
+    gap: 8px 12px;
+  }
+  .desk-quick-advance {
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--accent-soft);
+  }
+  .desk-quick-advance:hover {
+    opacity: 0.88;
+  }
+
+  /* Settings Cards Comfortable Reading Grid */
+  #tab-settings .settings-card {
+    max-width: 760px;
+  }
+
+  /* Centered Desktop Dialog Modal */
+  .modal-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+  .modal-sheet {
+    max-width: 520px;
+    max-height: 88dvh;
+    border-radius: 24px;
+    border: 1px solid var(--glass-border);
+    padding: 22px 24px 24px;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  .modal-backdrop.open .modal-sheet {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  /* Toast positioned centered over main workspace (offset past sidebar) */
+  .toast {
+    left: calc(50% + 120px);
+    bottom: 28px;
+  }
+}
