@@ -39,7 +39,14 @@ let state = {
   live: { updatedAt: null, internships: [], events: [] },
   activeTrack: 'All',
   activeWindow: 'day',
+  jobsQuery: '',
+  jobsRegion: 'All',
+  jobsSort: 'relevance',
   activeHackCat: 'All',
+  hackQuery: '',
+  hackMode: 'All',
+  hackStatus: 'All',
+  hackSort: 'relevance',
   activeEventCat: 'All',
   activeStatus: 'All',
   lastGhMode: 'syncing',
@@ -582,36 +589,237 @@ function renderIdea(shuffle = false) {
   document.getElementById('ideaDesc').textContent = idea.desc;
 }
 
+// ---------------- Unified Search, Filter & Sort Helpers ----------------
+function debounce(fn, wait = 150) {
+  let timer = null;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+function getItemSearchText(item) {
+  return [
+    item.title, item.name, item.org, item.company,
+    item.platform, item.badge, item.track, item.category,
+    item.type, item.summary, item.subtitle, item.focus,
+    item.location, item.region, item.mode, item.url
+  ].filter(Boolean).join(' ').toLowerCase();
+}
+
+function matchesSearch(item, query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return true;
+  const hay = getItemSearchText(item);
+  const tokens = q.split(/\s+/).filter(Boolean);
+  return tokens.every((tok) => hay.includes(tok));
+}
+
+function inferStaticRegionTags(item) {
+  const text = getItemSearchText(item);
+  const tags = new Set();
+  const isIndiaPlatform = /\b(india|unstop|internshala|naukri|indeed india|c2s|chipin|sih)\b/.test(text);
+  const isGlobalPortal = /\b(texas instruments|qualcomm|intel|amd|nxp|stmicroelectronics|infineon|analog devices|mediatek|micron|synopsys|cadence|wellfound)\b/.test(text);
+  if (isIndiaPlatform || isGlobalPortal || /\blinkedin\b/.test(text)) tags.add('India');
+  if (/\b(remote|online|virtual|global|wellfound|linkedin|devpost|mlh)\b/.test(text)) tags.add('Remote');
+  if (isGlobalPortal || /\b(global|linkedin|wellfound)\b/.test(text)) tags.add('Global');
+  if (!tags.size) tags.add('Global');
+  return tags;
+}
+
+function inferStaticMode(item) {
+  const text = getItemSearchText(item);
+  if (/\b(hybrid)\b/.test(text)) return 'hybrid';
+  if (/\b(online|virtual|remote|devpost|kaggle|hackerearth)\b/.test(text)) return 'online';
+  if (/\b(in[- ]?person|sih|smart india hackathon|offline|campus)\b/.test(text)) return 'in-person';
+  if (/\b(devfolio|mlh|unstop)\b/.test(text)) return 'hybrid';
+  return 'online';
+}
+
+function getRelevanceRank(item) {
+  if (typeof item.score === 'number') return item.score;
+  const text = getItemSearchText(item);
+  let score = 0;
+  if (/\b(india|unstop|devfolio|sih|chipin|c2s|internshala|naukri|bengaluru|hyderabad|noida|pune|chennai)\b/.test(text)) score += 20;
+  if (/\b(vlsi|rtl|verilog|systemverilog|asic|fpga|embedded|firmware|pcb|stm32|esp32)\b/.test(text)) score += 16;
+  if (/\b(remote|online)\b/.test(text)) score += 6;
+  return score;
+}
+
+function getDeadlineSortKey(item) {
+  const d = item.deadline;
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { bucket: 2, val: Infinity };
+  const [y, m, day] = d.split('-').map(Number);
+  const due = new Date(y, m - 1, day);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.round((due - today) / 86400000);
+  if (daysLeft >= 0) return { bucket: 0, val: daysLeft }; // soonest upcoming first
+  return { bucket: 1, val: -daysLeft }; // recently overdue next
+}
+
+function getTimestampValue(item) {
+  const candidates = [item.postedAt, item.date, item.fetchedAt];
+  for (const c of candidates) {
+    if (!c) continue;
+    const ms = Date.parse(c);
+    if (!Number.isNaN(ms)) return ms;
+  }
+  return 0;
+}
+
+function sortOpportunities(items, sortMode) {
+  const copy = [...items];
+  if (sortMode === 'deadline') {
+    copy.sort((a, b) => {
+      const ka = getDeadlineSortKey(a);
+      const kb = getDeadlineSortKey(b);
+      if (ka.bucket !== kb.bucket) return ka.bucket - kb.bucket;
+      if (ka.val !== kb.val) return ka.val - kb.val;
+      return getRelevanceRank(b) - getRelevanceRank(a);
+    });
+    return copy;
+  }
+  if (sortMode === 'newest') {
+    copy.sort((a, b) => (getTimestampValue(b) - getTimestampValue(a)) || (getRelevanceRank(b) - getRelevanceRank(a)));
+    return copy;
+  }
+  if (sortMode === 'alpha') {
+    copy.sort((a, b) => String(a.title || a.name || '').localeCompare(String(b.title || b.name || ''), undefined, { sensitivity: 'base' }));
+    return copy;
+  }
+  // Default: relevance
+  copy.sort((a, b) => (getRelevanceRank(b) - getRelevanceRank(a)) || (getTimestampValue(b) - getTimestampValue(a)));
+  return copy;
+}
+
+function hasActiveJobsFilter() {
+  return Boolean(state.jobsQuery.trim()) || state.activeTrack !== 'All' || state.jobsRegion !== 'All';
+}
+
+function hasActiveHackFilter() {
+  return Boolean(state.hackQuery.trim()) || state.activeHackCat !== 'All' || state.hackMode !== 'All' || state.hackStatus !== 'All';
+}
+
+function updateJobsSummaryAndEmpty() {
+  const liveCount = document.querySelectorAll('#liveInternshipsList .live-card').length;
+  const platCount = document.querySelectorAll('#platformFeedsList .feed-card').length;
+  const portalCount = document.querySelectorAll('#portalsList .list-item').length;
+  const total = liveCount + platCount + portalCount;
+  const countEl = document.getElementById('jobsResultCount');
+  if (countEl) countEl.textContent = `${total} shown`;
+  const emptyEl = document.getElementById('jobsEmptyState');
+  if (emptyEl) emptyEl.classList.toggle('hidden', total > 0);
+}
+
+function updateHackSummaryAndEmpty() {
+  const liveCount = document.querySelectorAll('#liveHackathonsList .live-card').length;
+  const platCount = document.querySelectorAll('#hackathonFeedsList .feed-card').length;
+  const flagCount = document.querySelectorAll('#flagshipHackathonsList .list-item').length;
+  const total = liveCount + platCount + flagCount;
+  const countEl = document.getElementById('hackResultCount');
+  if (countEl) countEl.textContent = `${total} shown`;
+  const emptyEl = document.getElementById('hackEmptyState');
+  if (emptyEl) emptyEl.classList.toggle('hidden', total > 0);
+}
+
+function renderJobsView() {
+  renderLiveInternships();
+  renderFeeds();
+  updateJobsSummaryAndEmpty();
+}
+
+function renderHackathonsView() {
+  renderLiveHackathons();
+  renderHackathons();
+  updateHackSummaryAndEmpty();
+}
+
+function resetJobsFilters() {
+  haptic(8);
+  state.jobsQuery = '';
+  state.activeTrack = 'All';
+  state.jobsRegion = 'All';
+  state.jobsSort = 'relevance';
+  const input = document.getElementById('jobsSearchInput');
+  const clearBtn = document.getElementById('jobsSearchClear');
+  const sortEl = document.getElementById('jobsSortSelect');
+  if (input) input.value = '';
+  if (clearBtn) clearBtn.classList.add('hidden');
+  if (sortEl) sortEl.value = 'relevance';
+  document.querySelectorAll('#trackChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.track === 'All'));
+  document.querySelectorAll('#jobRegionChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.jobRegion === 'All'));
+  renderJobsView();
+  showToast('Internship filters reset');
+}
+
+function resetHackFilters() {
+  haptic(8);
+  state.hackQuery = '';
+  state.activeHackCat = 'All';
+  state.hackMode = 'All';
+  state.hackStatus = 'All';
+  state.hackSort = 'relevance';
+  const input = document.getElementById('hackSearchInput');
+  const clearBtn = document.getElementById('hackSearchClear');
+  const sortEl = document.getElementById('hackSortSelect');
+  if (input) input.value = '';
+  if (clearBtn) clearBtn.classList.add('hidden');
+  if (sortEl) sortEl.value = 'relevance';
+  document.querySelectorAll('#hackChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.hackCat === 'All'));
+  document.querySelectorAll('#hackModeChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.hackMode === 'All'));
+  document.querySelectorAll('#hackStatusChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.hackStatus === 'All'));
+  renderHackathonsView();
+  showToast('Hackathon filters reset');
+}
+
 // ---------------- Internships Feeds ----------------
 function renderFeeds() {
   const list = document.getElementById('platformFeedsList');
-  const filtered = state.feeds.platforms.filter(
-    (p) => state.activeTrack === 'All' || p.track === state.activeTrack
-  );
-  list.innerHTML = filtered.map((p) => {
-    const href = state.activeWindow === 'day' ? p.urlDay : p.urlWeek;
-    return `
-      <a class="card feed-card" href="${escapeHTML(href)}" target="_blank" rel="noopener">
-        <div class="feed-top">
-          <span class="feed-badge">${escapeHTML(p.badge)}</span>
-          <span class="feed-track">${escapeHTML(p.track)} · ${state.activeWindow === 'day' ? '24h' : '7d'} ↗</span>
-        </div>
-        <h3>${escapeHTML(p.name)}</h3>
-        <p class="muted small">${escapeHTML(p.subtitle)}</p>
-      </a>
-    `;
-  }).join('');
+  let filtered = (state.feeds.platforms || []).filter((p) => {
+    const matchDomain = state.activeTrack === 'All' || p.track === state.activeTrack;
+    const matchRegion = state.jobsRegion === 'All' || inferStaticRegionTags(p).has(state.jobsRegion);
+    const matchQuery = matchesSearch(p, state.jobsQuery);
+    return matchDomain && matchRegion && matchQuery;
+  });
+  filtered = sortOpportunities(filtered, state.jobsSort);
+
+  list.innerHTML = filtered.length
+    ? filtered.map((p) => {
+      const href = state.activeWindow === 'day' ? p.urlDay : p.urlWeek;
+      return `
+        <a class="card feed-card" href="${escapeHTML(href)}" target="_blank" rel="noopener">
+          <div class="feed-top">
+            <span class="feed-badge">${escapeHTML(p.badge)}</span>
+            <span class="feed-track">${escapeHTML(p.track)} · ${state.activeWindow === 'day' ? '24h' : '7d'} ↗</span>
+          </div>
+          <h3>${escapeHTML(p.name)}</h3>
+          <p class="muted small">${escapeHTML(p.subtitle)}</p>
+        </a>
+      `;
+    }).join('')
+    : '<div class="card"><p class="muted small empty-msg">No job platforms match these filters.</p></div>';
 
   const portals = document.getElementById('portalsList');
-  portals.innerHTML = state.feeds.portals.map((c) => `
-    <a class="list-item" href="${escapeHTML(c.url)}" target="_blank" rel="noopener">
-      <div class="list-item-main">
-        <strong>${escapeHTML(c.name)}</strong>
-        <span>${escapeHTML(c.focus)}</span>
-      </div>
-      <span class="chevron">↗</span>
-    </a>
-  `).join('');
+  let filteredPortals = (state.feeds.portals || []).filter((c) => {
+    const matchRegion = state.jobsRegion === 'All' || inferStaticRegionTags(c).has(state.jobsRegion);
+    const matchDomain = state.activeTrack === 'All' || matchesSearch(c, state.activeTrack.split(' ')[0]);
+    const matchQuery = matchesSearch(c, state.jobsQuery);
+    return matchRegion && matchDomain && matchQuery;
+  });
+  filteredPortals = sortOpportunities(filteredPortals, state.jobsSort);
+
+  portals.innerHTML = filteredPortals.length
+    ? filteredPortals.map((c) => `
+      <a class="list-item" href="${escapeHTML(c.url)}" target="_blank" rel="noopener">
+        <div class="list-item-main">
+          <strong>${escapeHTML(c.name)}</strong>
+          <span>${escapeHTML(c.focus)}</span>
+        </div>
+        <span class="chevron">↗</span>
+      </a>
+    `).join('')
+    : '<p class="muted small empty-msg">No career portals match these filters.</p>';
 }
 
 // ---------------- Classification Helpers (Hackathons vs Events) ----------------
@@ -639,17 +847,53 @@ function isHackathonItem(item) {
 
 function matchHackCategory(item, filter) {
   if (filter === 'All') return true;
-  const blob = `${item.title || ''} ${item.summary || ''} ${item.focus || ''} ${item.subtitle || ''} ${item.category || ''} ${item.platform || ''}`.toLowerCase();
-  if (filter === 'VLSI') return /\b(vlsi|rtl|verilog|systemverilog|asic|soc|chip|silicon|tapeout|eda|semiconductor)\b/.test(blob);
-  if (filter === 'Embedded') return /\b(embedded|firmware|iot|mcu|stm32|esp32|arduino|rtos|robotics|sensor)\b/.test(blob);
-  if (filter === 'FPGA') return /\b(fpga|vivado|zynq|hls|risc[- ]?v|verilog)\b/.test(blob);
-  if (filter === 'Hardware') return /\b(hardware|pcb|analog|circuit|electronics|robotics|iot|chip|silicon|embedded|fpga|vlsi|arduino|esp32)\b/.test(blob);
-  if (filter === 'Open') {
+  const blob = getItemSearchText(item);
+  if (filter === 'Hardware / VLSI' || filter === 'VLSI' || filter === 'Hardware') {
+    return /\b(vlsi|rtl|verilog|systemverilog|asic|soc|chip|silicon|tapeout|eda|semiconductor|fpga|pcb|analog|hardware|circuit|vivado|zynq|risc[- ]?v)\b/.test(blob);
+  }
+  if (filter === 'Embedded / IoT' || filter === 'Embedded') {
+    return /\b(embedded|firmware|iot|mcu|stm32|esp32|arduino|rtos|robotics|sensor|edge|microcontroller)\b/.test(blob);
+  }
+  if (filter === 'AI + Hardware') {
+    return /\b(ai|ml|machine learning|tinyml|edge ai|neural|smart|vision|llm|deep learning|kaggle|medtech|robotics|sensor|edge)\b/.test(blob);
+  }
+  if (filter === 'Open Innovation' || filter === 'Open') {
     const cat = String(item.category || '').toLowerCase();
-    const plat = String(item.platform || '').toLowerCase();
-    return cat === 'open' || cat === 'hackathon' || cat === 'hackathons' || ['devfolio', 'devpost', 'mlh'].includes(plat);
+    const plat = String(item.platform || item.badge || '').toLowerCase();
+    return cat === 'open' || cat === 'hackathon' || cat === 'hackathons' || ['devfolio', 'devpost', 'mlh', 'hackerearth'].includes(plat) || /\b(open|innovation|national|sih|buildfest|general)\b/.test(blob);
   }
   return true;
+}
+
+function matchHackMode(item, mode, isLive = true) {
+  if (mode === 'All') return true;
+  if (isLive) {
+    const m = String(item.mode || '').toLowerCase();
+    if (m) return m === mode;
+    const loc = `${item.location || ''} ${item.summary || ''}`.toLowerCase();
+    if (mode === 'hybrid') return /hybrid/.test(loc);
+    if (mode === 'online') return /online|virtual|remote/.test(loc);
+    return !/online|virtual|remote|hybrid/.test(loc);
+  }
+  const inferred = inferStaticMode(item);
+  if (mode === 'in-person') return inferred === 'in-person' || inferred === 'hybrid' || /\b(india|sih|unstop|devfolio)\b/.test(getItemSearchText(item));
+  if (mode === 'hybrid') return inferred === 'hybrid' || /\b(hybrid|unstop|devfolio|mlh)\b/.test(getItemSearchText(item));
+  return inferred === mode || /\b(online|virtual|devpost|devfolio|mlh|hackerearth|kaggle)\b/.test(getItemSearchText(item));
+}
+
+function matchHackStatus(item, status) {
+  if (status === 'All') return true;
+  const d = item.deadline;
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    return status === 'open';
+  }
+  const [y, m, day] = d.split('-').map(Number);
+  const due = new Date(y, m - 1, day);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.round((due - today) / 86400000);
+  if (status === 'closing') return daysLeft >= 0 && daysLeft <= 14;
+  return daysLeft >= 0;
 }
 
 function matchEventCategory(item, filter) {
@@ -670,7 +914,12 @@ function renderHackathons() {
   const list = document.getElementById('hackathonFeedsList');
   if (list) {
     const feeds = state.feeds.hackathonFeeds || [];
-    const filtered = feeds.filter((h) => matchHackCategory(h, state.activeHackCat));
+    let filtered = feeds.filter((h) => (
+      matchHackCategory(h, state.activeHackCat) &&
+      matchHackMode(h, state.hackMode, false) &&
+      matchesSearch(h, state.hackQuery)
+    ));
+    filtered = sortOpportunities(filtered, state.hackSort);
     list.innerHTML = filtered.length
       ? filtered.map((h) => `
         <a class="card feed-card" href="${escapeHTML(h.url)}" target="_blank" rel="noopener">
@@ -682,12 +931,17 @@ function renderHackathons() {
           <p class="muted small">${escapeHTML(h.subtitle)}</p>
         </a>
       `).join('')
-      : '<div class="card"><p class="muted small empty-msg">No hackathon platforms in this filter — tap All to view every platform.</p></div>';
+      : '<div class="card"><p class="muted small empty-msg">No hackathon platforms match these filters.</p></div>';
   }
 
   const flagship = document.getElementById('flagshipHackathonsList');
   if (flagship) {
-    const items = (state.feeds.flagshipHackathons || []).filter((f) => matchHackCategory(f, state.activeHackCat));
+    let items = (state.feeds.flagshipHackathons || []).filter((f) => (
+      matchHackCategory(f, state.activeHackCat) &&
+      matchHackMode(f, state.hackMode, false) &&
+      matchesSearch(f, state.hackQuery)
+    ));
+    items = sortOpportunities(items, state.hackSort);
     flagship.innerHTML = items.length
       ? items.map((f) => `
         <a class="list-item" href="${escapeHTML(f.url)}" target="_blank" rel="noopener">
@@ -698,7 +952,7 @@ function renderHackathons() {
           <span class="chevron">↗</span>
         </a>
       `).join('')
-      : '<p class="muted small empty-msg">No flagship hackathons in this filter — tap All to view every program.</p>';
+      : '<p class="muted small empty-msg">No flagship hackathons match these filters.</p>';
   }
 }
 
@@ -815,7 +1069,13 @@ function renderLiveInternships() {
 
   const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
   const all = Array.isArray(state.live.internships) ? state.live.internships : [];
-  const filtered = all.filter((item) => state.activeTrack === 'All' || item.track === state.activeTrack);
+  let filtered = all.filter((item) => {
+    const matchDomain = state.activeTrack === 'All' || item.track === state.activeTrack;
+    const matchRegion = state.jobsRegion === 'All' || (item.region || 'Global') === state.jobsRegion;
+    const matchQuery = matchesSearch(item, state.jobsQuery);
+    return matchDomain && matchRegion && matchQuery;
+  });
+  filtered = sortOpportunities(filtered, state.jobsSort);
 
   pill.textContent = all.length ? `${filtered.length} Live · ${updatedLabel}` : updatedLabel;
   pill.className = 'pill micro-pill ' + (all.length ? 'ok' : '');
@@ -823,7 +1083,7 @@ function renderLiveInternships() {
   if (!filtered.length) {
     list.innerHTML = `<div class="card"><p class="muted small empty-msg">${
       all.length
-        ? 'No verified live internships match this track right now — tap All or check the live job feeds below.'
+        ? (hasActiveJobsFilter() ? 'No verified live internships match your search or filters.' : 'No verified live internships right now — check the platforms below.')
         : 'GitHub Actions refreshes verified HTTP-200 listings every 12 hours. Use the live portal feeds below anytime.'
     }</p></div>`;
     return;
@@ -841,7 +1101,13 @@ function renderLiveHackathons() {
 
   const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
   const all = (Array.isArray(state.live.events) ? state.live.events : []).filter(isHackathonItem);
-  const filtered = all.filter((item) => matchHackCategory(item, state.activeHackCat));
+  let filtered = all.filter((item) => (
+    matchHackCategory(item, state.activeHackCat) &&
+    matchHackMode(item, state.hackMode, true) &&
+    matchHackStatus(item, state.hackStatus) &&
+    matchesSearch(item, state.hackQuery)
+  ));
+  filtered = sortOpportunities(filtered, state.hackSort);
 
   if (badge) {
     badge.textContent = all.length ? `${all.length} Active` : '0 Active';
@@ -853,7 +1119,7 @@ function renderLiveHackathons() {
   if (!filtered.length) {
     list.innerHTML = `<div class="card"><p class="muted small empty-msg">${
       all.length
-        ? 'No verified live hackathons match this filter — tap All or browse the platforms below.'
+        ? (hasActiveHackFilter() ? 'No verified live hackathons match your search or filters.' : 'No verified live hackathons right now — browse the platforms below.')
         : 'GitHub Actions refreshes verified HTTP-200 hackathons every 12 hours. Use the platforms below anytime.'
     }</p></div>`;
     return;
@@ -904,6 +1170,8 @@ async function fetchLiveOpportunities() {
   renderLiveInternships();
   renderLiveHackathons();
   renderLiveEvents();
+  updateJobsSummaryAndEmpty();
+  updateHackSummaryAndEmpty();
 }
 
 // ---------------- Tracker Deadline Urgency & Single-Event .ics ----------------
@@ -1664,8 +1932,8 @@ async function init() {
     const res = await fetch('./data/feeds.json');
     state.feeds = await res.json();
     renderIdea(false);
-    renderFeeds();
-    renderHackathons();
+    renderJobsView();
+    renderHackathonsView();
     renderEvents();
   } catch {
     showToast('Could not load feeds.json');
@@ -1705,33 +1973,109 @@ async function init() {
   });
   initPullToSync();
 
-  // Filter chips
+  // Unified Search, Filter & Sort — Jobs Tab
+  const jobsSearchInput = document.getElementById('jobsSearchInput');
+  const jobsSearchClear = document.getElementById('jobsSearchClear');
+  const applyJobsSearch = debounce(() => {
+    state.jobsQuery = jobsSearchInput ? jobsSearchInput.value : '';
+    renderJobsView();
+  }, 150);
+  jobsSearchInput?.addEventListener('input', () => {
+    jobsSearchClear?.classList.toggle('hidden', !jobsSearchInput.value);
+    applyJobsSearch();
+  });
+  jobsSearchClear?.addEventListener('click', () => {
+    haptic(8);
+    if (jobsSearchInput) jobsSearchInput.value = '';
+    jobsSearchClear.classList.add('hidden');
+    state.jobsQuery = '';
+    renderJobsView();
+  });
   document.querySelectorAll('#trackChips .chip').forEach((c) => {
     c.addEventListener('click', () => {
+      haptic(8);
       document.querySelectorAll('#trackChips .chip').forEach((x) => x.classList.remove('active'));
       c.classList.add('active');
       state.activeTrack = c.dataset.track;
-      renderFeeds();
-      renderLiveInternships();
+      renderJobsView();
     });
   });
-  document.querySelectorAll('.filter-bar .seg').forEach((s) => {
+  document.querySelectorAll('#jobRegionChips .chip').forEach((c) => {
+    c.addEventListener('click', () => {
+      haptic(8);
+      document.querySelectorAll('#jobRegionChips .chip').forEach((x) => x.classList.remove('active'));
+      c.classList.add('active');
+      state.jobsRegion = c.dataset.jobRegion;
+      renderJobsView();
+    });
+  });
+  document.getElementById('jobsSortSelect')?.addEventListener('change', (e) => {
+    haptic(8);
+    state.jobsSort = e.target.value;
+    renderJobsView();
+  });
+  document.querySelectorAll('#jobsToolbar .seg').forEach((s) => {
     s.addEventListener('click', () => {
-      document.querySelectorAll('.filter-bar .seg').forEach((x) => x.classList.remove('active'));
+      haptic(8);
+      document.querySelectorAll('#jobsToolbar .seg').forEach((x) => x.classList.remove('active'));
       s.classList.add('active');
       state.activeWindow = s.dataset.window;
       renderFeeds();
     });
   });
+  document.getElementById('resetJobsFiltersBtn')?.addEventListener('click', resetJobsFilters);
+
+  // Unified Search, Filter & Sort — Hackathons Tab
+  const hackSearchInput = document.getElementById('hackSearchInput');
+  const hackSearchClear = document.getElementById('hackSearchClear');
+  const applyHackSearch = debounce(() => {
+    state.hackQuery = hackSearchInput ? hackSearchInput.value : '';
+    renderHackathonsView();
+  }, 150);
+  hackSearchInput?.addEventListener('input', () => {
+    hackSearchClear?.classList.toggle('hidden', !hackSearchInput.value);
+    applyHackSearch();
+  });
+  hackSearchClear?.addEventListener('click', () => {
+    haptic(8);
+    if (hackSearchInput) hackSearchInput.value = '';
+    hackSearchClear.classList.add('hidden');
+    state.hackQuery = '';
+    renderHackathonsView();
+  });
   document.querySelectorAll('#hackChips .chip').forEach((c) => {
     c.addEventListener('click', () => {
+      haptic(8);
       document.querySelectorAll('#hackChips .chip').forEach((x) => x.classList.remove('active'));
       c.classList.add('active');
       state.activeHackCat = c.dataset.hackCat;
-      renderHackathons();
-      renderLiveHackathons();
+      renderHackathonsView();
     });
   });
+  document.querySelectorAll('#hackModeChips .chip').forEach((c) => {
+    c.addEventListener('click', () => {
+      haptic(8);
+      document.querySelectorAll('#hackModeChips .chip').forEach((x) => x.classList.remove('active'));
+      c.classList.add('active');
+      state.hackMode = c.dataset.hackMode;
+      renderHackathonsView();
+    });
+  });
+  document.querySelectorAll('#hackStatusChips .chip').forEach((c) => {
+    c.addEventListener('click', () => {
+      haptic(8);
+      document.querySelectorAll('#hackStatusChips .chip').forEach((x) => x.classList.remove('active'));
+      c.classList.add('active');
+      state.hackStatus = c.dataset.hackStatus;
+      renderHackathonsView();
+    });
+  });
+  document.getElementById('hackSortSelect')?.addEventListener('change', (e) => {
+    haptic(8);
+    state.hackSort = e.target.value;
+    renderHackathonsView();
+  });
+  document.getElementById('resetHackFiltersBtn')?.addEventListener('click', resetHackFilters);
   document.getElementById('openAddFromHacks')?.addEventListener('click', () => {
     openModal({
       id: '',
