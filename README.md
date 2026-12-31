@@ -1,0 +1,56 @@
+# SiliconPulse — GitHub & VLSI Internship Companion (PWA)
+
+A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifically for mobile (**iQOO Z10 Lite 5G / Android**) with both **Dark and Light modes** (plus System auto-match).
+
+**Live App:** [annuraj-tech.github.io/siliconpulse-app](https://annuraj-tech.github.io/siliconpulse-app/)
+
+---
+
+## Features
+
+- **Live GitHub Push Tracker (`Today` tab):**
+  - Connects to GitHub's public API for `@Annuraj-Tech` (editable in Settings)
+  - Shows **Pushed Today ✓** vs **Push Pending**, active streak days, pushes today, public repo count, countdown to midnight, and recent push activity
+  - Offline cache fallback via `localStorage`
+- **Smart Daily Micro-Project Idea:** Rotates daily through 14 focused ECE ideas (Verilog RTL, FPGA/HLS, Verilog-A/sEKV, PCB, Embedded, Verification) with a `Shuffle` button
+- **VLSI & Embedded Internship Hub (`Internships` tab):**
+  - Pre-filtered one-tap searches for **LinkedIn Jobs**, **Unstop**, **Internshala**, **Naukri**, **Indeed India**, and **Wellfound**
+  - Filter by track (`VLSI / RTL`, `Embedded`, `FPGA`, `Analog / PCB`) and recency (`24h` / `7d`)
+  - Direct links to **12 official semiconductor & EDA career portals** (Texas Instruments, Qualcomm, Intel, AMD, NXP, STMicroelectronics, Infineon, Analog Devices, MediaTek, Micron, Synopsys, Cadence)
+- **Local Application Tracker (`Tracker` tab):**
+  - Save roles, set deadlines & notes, tap to cycle `Saved → Applied → Interview → Offer`, and back up via **Export / Import JSON**
+- **Reliable Daily Phone Reminders (`Settings` tab):**
+  - Default schedule: **9:00 AM** (VLSI & Embedded internships) & **9:00 PM** (GitHub push reminder) — both editable
+  - **1-tap `.ics` Recurring Calendar Alarms** — guarantees native daily notifications on **iQOO Z10 Lite 5G / Funtouch OS** even when background browser tasks are killed
+  - Optional in-app Web Notifications
+- **Modest Smart UI:** Clean slate/navy Dark Mode, crisp Light Mode, bottom thumb-friendly navigation bar, and full-screen standalone PWA mode
+
+> **Why live filtered feeds instead of scraping?** LinkedIn and Unstop require authentication and restrict automated scraping. SiliconPulse keeps things honest, fast, and reliable by opening live pre-filtered searches straight inside your browser/app and letting you track every promising role locally.
+
+---
+
+## Install on Your iQOO Z10 Lite 5G (Takes 30 Seconds)
+
+1. Open **[https://annuraj-tech.github.io/siliconpulse-app/](https://annuraj-tech.github.io/siliconpulse-app/)** in **Google Chrome**.
+2. Tap **Install** on the in-app banner (or Chrome **⋮ menu → Install app / Add to Home screen**).
+3. Inside **Settings**, tap **Add Daily Phone Alarms (.ics)** and open the downloaded file with **Calendar** so your phone rings every day at **9:00 AM** and **9:00 PM** even when the app is closed.
+
+---
+
+## Project Structure
+
+```text
+siliconpulse-app/
+├── index.html          # Mobile-first 4-tab app shell & modal sheet
+├── styles.css          # Modest Light/Dark/System design system
+├── app.js              # GitHub API tracker, feeds, CRUD tracker, .ics generator
+├── manifest.json       # PWA manifest (standalone, portrait, maskable icons)
+├── sw.js               # Offline-first service worker
+├── data/
+│   └── feeds.json      # Curated job platform searches, portals & daily ideas
+├── icons/
+│   ├── icon.svg        # Vector chip-pulse icon
+│   ├── icon-192.png    # Android install icon
+│   └── icon-512.png    # Splash & maskable icon
+└── README.md
+```
