@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body>
   <div class="app-shell">
@@ -154,6 +154,16 @@
           </div>
 
           <aside class="today-side" aria-label="Reminders and daily idea">
+            <!-- Upcoming Tracker Deadlines (shown only when roles are due within 7 days) -->
+            <button type="button" class="card due-soon-banner hidden" id="dueSoonCard" data-goto="tab-tracker">
+              <div class="due-soon-main">
+                <span class="urgency-pill soon" id="dueSoonPill">Due Soon</span>
+                <strong id="dueSoonTitle">Upcoming deadline</strong>
+                <span class="muted small" id="dueSoonSub">Tap to open Tracker</span>
+              </div>
+              <span class="chevron">→</span>
+            </button>
+
             <!-- Today's Daily Reminders -->
             <div class="today-reminders-block">
               <div class="section-head">
@@ -748,6 +758,6 @@
   <!-- Toast feedback -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=17"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>
