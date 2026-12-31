@@ -1,0 +1,14 @@
+{
+  "updatedAt": null,
+  "stats": {
+    "fetchedSources": 0,
+    "totalSources": 4,
+    "matched": 0,
+    "verified": 0,
+    "internships": 0,
+    "events": 0
+  },
+  "sources": {},
+  "internships": [],
+  "events": []
+}
