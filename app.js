@@ -615,10 +615,15 @@ function formatRelativeUpdate(iso) {
 
 function buildLiveCardHTML(item, idx, kind) {
   const metaParts = [item.org, item.location, item.date || item.deadline].filter(Boolean);
+  const region = item.region || 'Global';
+  const regionCls = region.toLowerCase();
   return `
     <div class="card live-card">
       <div class="feed-top">
-        <span class="verified-badge">Verified Live</span>
+        <span class="live-badges">
+          <span class="verified-badge">Verified Live</span>
+          <span class="region-badge ${escapeHTML(regionCls)}">${escapeHTML(region)}</span>
+        </span>
         <span class="feed-track">${escapeHTML(kind === 'internship' ? item.track : item.category)} · ${escapeHTML(item.platform)}</span>
       </div>
       <h3>${escapeHTML(item.title)}</h3>
