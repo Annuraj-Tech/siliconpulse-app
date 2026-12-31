@@ -19,6 +19,8 @@
   --danger-soft: rgba(220, 38, 38, 0.14);
   --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
   --shadow-float: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --toast-action: #38bdf8;
+  --toast-action-bg: rgba(56, 189, 248, 0.16);
   --radius: 18px;
   --radius-sm: 12px;
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -49,6 +51,8 @@
     --danger-soft: rgba(248, 113, 113, 0.18);
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
     --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.5);
+    --toast-action: #0369a1;
+    --toast-action-bg: rgba(3, 105, 161, 0.14);
   }
 }
 
@@ -73,6 +77,8 @@
   --danger-soft: rgba(248, 113, 113, 0.18);
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
   --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --toast-action: #0369a1;
+  --toast-action-bg: rgba(3, 105, 161, 0.14);
 }
 
 /* ==================== 1. Touch & Scroll Physics ==================== */
@@ -791,6 +797,8 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
   border-radius: 999px;
   font-size: 13px;
   font-weight: 650;
+  max-width: calc(100vw - 24px);
+  white-space: nowrap;
   z-index: 60;
   box-shadow: var(--shadow-float);
   transition: transform var(--dur) var(--spring), opacity var(--dur-fast) ease;
@@ -799,6 +807,34 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
   opacity: 1;
   transform: translate3d(-50%, 0, 0) scale(1);
 }
+.toast.has-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 16px;
+}
+.toast.has-action.show {
+  pointer-events: auto;
+}
+.toast-msg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast-action {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  background: var(--toast-action-bg);
+  color: var(--toast-action);
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: transform var(--dur-fast) var(--spring), opacity var(--dur-fast) ease;
+}
+.toast-action:active { transform: scale(0.93); }
 
 .hidden { display: none !important; }
 
