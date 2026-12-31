@@ -109,6 +109,30 @@
           <p class="micro muted" id="ghSyncNote">Streak calculated from recent public GitHub events (~90 days).</p>
         </div>
 
+        <!-- 28-Day SVG Activity Bar / Heatmap -->
+        <div class="section-head">
+          <h2>28-Day Push Activity</h2>
+          <span class="mono muted micro" id="heatmapSummary">—</span>
+        </div>
+        <div class="card heatmap-card">
+          <div id="activityHeatmap" class="heatmap-wrap" role="img" aria-label="28-day GitHub contribution activity chart">
+            <p class="muted small empty-msg">Loading 28-day activity...</p>
+          </div>
+          <div class="heatmap-axis mono micro muted">
+            <span>28d ago</span>
+            <span class="heatmap-legend">
+              <span>Less</span>
+              <i class="hm-swatch l0"></i>
+              <i class="hm-swatch l1"></i>
+              <i class="hm-swatch l2"></i>
+              <i class="hm-swatch l3"></i>
+              <i class="hm-swatch l4"></i>
+              <span>More</span>
+            </span>
+            <span>Today</span>
+          </div>
+        </div>
+
         <!-- Today's Daily Reminders -->
         <div class="section-head">
           <h2>Daily Reminders</h2>
@@ -312,12 +336,25 @@
         </div>
 
         <div class="card settings-card">
-          <h3>GitHub Account</h3>
+          <h3>GitHub Account &amp; API Quota</h3>
           <label class="field">
             <span class="muted small">Username</span>
             <input type="text" id="ghUsernameInput" value="Annuraj-Tech" autocomplete="off" />
           </label>
-          <button class="btn primary small" id="saveUserBtn">Save &amp; Sync</button>
+          <label class="field">
+            <span class="muted small">Personal Access Token <span class="muted">(optional · read-only)</span></span>
+            <div class="token-row">
+              <input type="password" id="ghTokenInput" placeholder="github_pat_... (stored locally only)" autocomplete="off" spellcheck="false" />
+              <button type="button" class="btn subtle small" id="toggleTokenBtn" aria-label="Show or hide token">Show</button>
+            </div>
+          </label>
+          <div class="btn-row">
+            <button class="btn primary small" id="saveUserBtn">Save &amp; Sync</button>
+            <button type="button" class="btn subtle small" id="clearTokenBtn">Clear Token</button>
+          </div>
+          <p class="micro muted" id="patStatusNote" style="margin-top:8px;">
+            Stored strictly in your phone's <code>localStorage</code> and sent only to <code>api.github.com</code>. Raises limit from <strong>60</strong> → <strong>5,000 req/hr</strong> and counts private repo pushes in your streak.
+          </p>
         </div>
 
         <div class="card settings-card">
