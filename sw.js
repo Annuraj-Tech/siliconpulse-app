@@ -1,9 +1,9 @@
-const CACHE_NAME = 'siliconpulse-v15';
+const CACHE_NAME = 'siliconpulse-v16';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=16',
+  './app.js?v=16',
   './manifest.json',
   './data/feeds.json',
   './icons/icon.svg',
@@ -76,7 +76,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static app shell assets (styles.css, app.js, icons/*, index.html, manifest.json): stale-while-revalidate
+  // HTML navigation requests: network-first so fresh deploys appear on first refresh
+  const isHtmlNav =
+    req.mode === 'navigate' ||
+    (url.origin === self.location.origin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')));
+
+  if (isHtmlNav) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Static app shell assets (styles.css, app.js, icons/*, manifest.json): stale-while-revalidate
   if (url.origin === self.location.origin) {
     const networkFetch = fetch(req)
       .then((res) => {
