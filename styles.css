@@ -618,9 +618,24 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
 .status-btn:active { transform: scale(0.9); }
 .status-btn.Applied { background: var(--warn-soft); color: var(--warn); }
 .status-btn.Interview, .status-btn.Offer { background: var(--ok-soft); color: var(--ok); }
-.tracker-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.tracker-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.urgency-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.urgency-pill.urgent { background: var(--danger-soft); color: var(--danger); }
+.urgency-pill.overdue { background: var(--danger-soft); color: var(--danger); }
+.urgency-pill.soon { background: var(--warn-soft); color: var(--warn); }
+.urgency-pill.upcoming { background: var(--accent-soft); color: var(--accent); }
+.urgency-pill.calm { background: var(--ok-soft); color: var(--ok); }
 .tracker-notes { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
-.tracker-actions { display: flex; gap: 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.tracker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 
 .backup-row { display: flex; gap: 8px; margin-top: 16px; justify-content: center; }
 .file-lbl { display: inline-flex; align-items: center; }
