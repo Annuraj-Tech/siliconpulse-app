@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
- * SiliconPulse — Zero-dependency live opportunity fetcher & HTTP 200 verifier.
- * Sources (public, unauthenticated JSON/RSS):
- *   1. Devpost public hackathons JSON API (general + IoT/hardware themes)
- *   2. MLH season events page / public JSON (graceful fallback)
- *   3. IEEE Spectrum & Hackaday public RSS feeds
- *   4. Curated GitHub public internship repositories (raw JSON listings)
+ * SiliconPulse — Zero-dependency live opportunity fetcher, relevance scorer & HTTP 200 verifier.
  *
- * Outputs: data/live-opportunities.json
- * Run:     node scripts/fetch-opportunities.js
+ * Public, unauthenticated sources:
+ *   1. Devpost public hackathons JSON API (general + IoT/hardware themes)
+ *   2. Unstop public search API (VLSI / Embedded internships, hackathons & workshops)
+ *   3. Devfolio public hackathons API
+ *   4. MLH season events
+ *   5. FOSSi Foundation, RISC-V, Tiny Tapeout, ChipIN / C2S, IEEE Spectrum & Hackaday feeds
+ *   6. Curated global & India/hardware GitHub internship repos (JSON + Markdown tables)
+ *
+ * Output: data/live-opportunities.json (sorted by relevance score DESC, then date DESC)
+ * Run:    node scripts/fetch-opportunities.js
  */
 
 'use strict';
@@ -17,18 +20,22 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const OUT_PATH = path.join(__dirname, '..', 'data', 'live-opportunities.json');
-const USER_AGENT = 'SiliconPulse-Bot/1.0 (+https://github.com/Annuraj-Tech/siliconpulse-app)';
+const USER_AGENT = 'SiliconPulse-Bot/1.1 (+https://github.com/Annuraj-Tech/siliconpulse-app)';
 const FETCH_TIMEOUT_MS = 12000;
 const VERIFY_TIMEOUT_MS = 8000;
 const VERIFY_CONCURRENCY = 8;
-const MAX_INTERNSHIPS = 40;
-const MAX_EVENTS = 40;
+const MAX_INTERNSHIPS = 45;
+const MAX_EVENTS = 45;
 
-// Core hardware/ECE/VLSI keywords requested
-const HW_REGEX = /\b(vlsi|rtl|verilog|systemverilog|vhdl|fpga|embedded|firmware|pcb|asic|soc|semiconductor|silicon|microcontroller|stm32|esp32|risc[- ]?v|hardware|analog|mixed[- ]?signal|chip|tapeout|eda|iot|robotics|arduino|zynq)\b/i;
+// Core hardware / ECE / VLSI keywords
+const CORE_ECE_REGEX = /\b(vlsi|rtl|verilog|systemverilog|vhdl|fpga|embedded|firmware|pcb|asic|soc|semiconductor|silicon|microcontroller|stm32|esp32|risc[- ]?v|analog|mixed[- ]?signal|chip|tapeout|eda|physical design|dft|sta|vivado|zynq)\b/i;
+const HW_REGEX = /\b(vlsi|rtl|verilog|systemverilog|vhdl|fpga|embedded|firmware|pcb|asic|soc|semiconductor|silicon|microcontroller|stm32|esp32|risc[- ]?v|hardware|analog|mixed[- ]?signal|chip|tapeout|eda|iot|robotics|arduino|zynq|electrical|electronics)\b/i;
+const EXCLUDE_TITLE_REGEX = /\b(geomatics|civil|structural|chemical|supply chain|procurement|logistics|sales|marketing|finance|human resources|\bhr\b|recruiter|legal|accounting|operations analyst)\b/i;
+const EVENT_INTENT_REGEX = /\b(hackathon|hack|contest|challenge|competition|workshop|webinar|summit|conference|symposium|bootcamp|fellowship|internship|intern|tapeout|shuttle|open[- ]?source|call for|register|registration|event|prize|student|release|announc)\b/i;
 
-// Event/workshop intent filter for editorial RSS feeds
-const EVENT_INTENT_REGEX = /\b(hackathon|hack|contest|challenge|competition|workshop|webinar|summit|conference|symposium|bootcamp|fellowship|internship|intern|tapeout|shuttle|open[- ]?source|call for|register|registration|event|prize|student)\b/i;
+// Region detection regexes
+const INDIA_REGEX = /\b(india|bengaluru|bangalore|hyderabad|noida|gurgaon|gurugram|delhi|new delhi|ncr|pune|chennai|mumbai|kolkata|ahmedabad|kochi|coimbatore|indore|jaipur|chandigarh|bhubaneswar|mysuru|trivandrum|thiruvananthapuram|iit|nit|iiit|bits|c2s|chipin|unstop|devfolio|internshala|naukri)\b/i;
+const REMOTE_REGEX = /\b(remote|virtual|online|worldwide|work from home|wfh|anywhere)\b/i;
 
 // ---------------- Helpers ----------------
 
@@ -65,8 +72,8 @@ function normalizeUrl(raw) {
 }
 
 function classifyTrack(text) {
-  const s = text.toLowerCase();
-  if (/\b(vlsi|rtl|verilog|systemverilog|vhdl|asic|tapeout|eda|soc|risc[- ]?v|verification)\b/.test(s)) {
+  const s = String(text || '').toLowerCase();
+  if (/\b(vlsi|rtl|verilog|systemverilog|vhdl|asic|tapeout|eda|soc|risc[- ]?v|verification|physical design|dft|sta)\b/.test(s)) {
     return 'VLSI / RTL';
   }
   if (/\b(fpga|vivado|zynq|hls)\b/.test(s)) {
@@ -82,17 +89,73 @@ function classifyTrack(text) {
 }
 
 function classifyEventCategory(text) {
-  const s = text.toLowerCase();
-  if (/\b(workshop|webinar|bootcamp|tutorial|training|seminar|course|summit|conference)\b/.test(s)) {
+  const s = String(text || '').toLowerCase();
+  if (/\b(workshop|webinar|bootcamp|tutorial|training|seminar|course|summit|conference|symposium)\b/.test(s)) {
     return 'Workshops';
   }
-  if (/\b(vlsi|rtl|verilog|asic|fpga|tapeout|eda|semiconductor|silicon|chip|risc[- ]?v)\b/.test(s)) {
+  if (/\b(vlsi|rtl|verilog|systemverilog|asic|fpga|tapeout|eda|semiconductor|silicon|chip|risc[- ]?v|fossi)\b/.test(s)) {
     return 'VLSI';
   }
   if (/\b(embedded|firmware|iot|microcontroller|stm32|esp32|arduino|pcb|hardware|robotics)\b/.test(s)) {
     return 'Embedded';
   }
   return 'Hackathons';
+}
+
+function classifyRegion(location = '', text = '') {
+  const combined = `${location} ${text}`;
+  if (INDIA_REGEX.test(combined)) return 'India';
+  if (REMOTE_REGEX.test(combined)) return 'Remote';
+  return 'Global';
+}
+
+function computeRelevanceScore(item) {
+  const text = `${item.title || ''} ${item.org || ''} ${item.location || ''} ${item.summary || ''}`.toLowerCase();
+  let score = 0;
+
+  // Geographic priority (India tech hubs first, then India, then Remote)
+  if (/\b(bengaluru|bangalore|hyderabad|noida|pune|chennai|delhi|new delhi|gurugram|gurgaon|mumbai)\b/.test(text)) {
+    score += 28;
+  } else if (item.region === 'India' || /\bindia\b/.test(text)) {
+    score += 22;
+  }
+  if (item.region === 'Remote' || /\b(remote|online|virtual|wfh)\b/.test(text)) {
+    score += 14;
+  }
+
+  // Core semiconductor / VLSI / RTL priority
+  if (/\b(vlsi|asic|systemverilog|verilog|rtl|tapeout|physical design|dft|sta|design verification)\b/.test(text)) {
+    score += 22;
+  }
+  if (/\b(fpga|vivado|zynq|hls)\b/.test(text)) {
+    score += 18;
+  }
+  if (/\b(embedded|firmware|stm32|esp32|microcontroller|rtos|pcb)\b/.test(text)) {
+    score += 16;
+  }
+  if (/\b(semiconductor|silicon|soc|risc[- ]?v|analog|mixed[- ]?signal|eda|chip)\b/.test(text)) {
+    score += 12;
+  }
+  if (/\b(iot|robotics|hardware|arduino)\b/.test(text)) {
+    score += 6;
+  }
+
+  // Trusted India/hardware source boost
+  if (['Unstop', 'Devfolio', 'FOSSi', 'RISC-V', 'Tiny Tapeout', 'ChipIN / C2S', 'IEEE'].includes(item.platform)) {
+    score += 8;
+  }
+
+  // Penalize noisy non-core titles slightly if still present
+  if (EXCLUDE_TITLE_REGEX.test(item.title || '') && !CORE_ECE_REGEX.test(item.title || '')) {
+    score -= 30;
+  }
+
+  return score;
+}
+
+function isRelevantHardwareTitle(title, fallbackHaystack) {
+  if (EXCLUDE_TITLE_REGEX.test(title) && !CORE_ECE_REGEX.test(title)) return false;
+  return CORE_ECE_REGEX.test(fallbackHaystack) || HW_REGEX.test(fallbackHaystack);
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
@@ -126,7 +189,7 @@ function parseRssItems(xml) {
 
     const title = decodeEntities(titleMatch ? titleMatch[1] : '');
     const link = decodeEntities(linkHrefMatch ? linkHrefMatch[1] : (linkTagMatch ? linkTagMatch[1] : ''));
-    const desc = decodeEntities(descMatch ? descMatch[2] : '').slice(0, 200);
+    const desc = decodeEntities(descMatch ? descMatch[2] : '').slice(0, 220);
     const pubRaw = decodeEntities(dateMatch ? dateMatch[2] : '');
     const parsedDate = pubRaw ? new Date(pubRaw) : null;
     const dateIso = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate.toISOString().slice(0, 10) : '';
@@ -134,6 +197,52 @@ function parseRssItems(xml) {
     if (title && link) {
       items.push({ title, url: link, description: desc, date: dateIso });
     }
+  }
+  return items;
+}
+
+// Parse generic Markdown tables (`| col1 | col2 | ... |`) from curated GitHub READMEs
+function parseMarkdownInternshipTable(md, sourceName, forceIndia = false) {
+  const items = [];
+  const lines = md.split(/\r?\n/);
+  for (const line of lines) {
+    if (!line.trim().startsWith('|') || line.includes('---')) continue;
+    const cols = line.split('|').map((c) => c.trim()).filter((c, i, arr) => i > 0 && i < arr.length - 1);
+    if (cols.length < 3) continue;
+
+    // Skip header row
+    const joinedHeader = cols.join(' ').toLowerCase();
+    if (/\bcompany\b/.test(joinedHeader) && /\brole\b|\bposition\b|\btitle\b/.test(joinedHeader)) continue;
+
+    // Find first HTTP link in the row (Markdown link or HTML href)
+    const linkM = line.match(/href=["'](https?:\/\/[^"']+)["']/i) || line.match(/\((https?:\/\/[^)\s]+)\)/i);
+    if (!linkM) continue;
+    const url = linkM[1];
+    if (/simplify\.jobs\/p\/|github\.com\/.*\/actions|img\.shields\.io/i.test(url)) continue;
+
+    const cleanCols = cols.map((c) => decodeEntities(c.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')));
+    const company = cleanCols[0] || 'Company';
+    const role = cleanCols[1] || cleanCols[0] || '';
+    const location = cleanCols[2] || (forceIndia ? 'India' : 'Check posting');
+    if (!role || role.length < 3) continue;
+
+    const haystack = `${company} ${role} ${location}`;
+    if (!isRelevantHardwareTitle(role, haystack)) continue;
+
+    items.push({
+      title: role.slice(0, 120),
+      org: company.slice(0, 60),
+      platform: 'GitHub Repo',
+      kind: 'internship',
+      category: 'Internships',
+      track: classifyTrack(haystack),
+      location: location.slice(0, 60),
+      date: '',
+      deadline: '',
+      url,
+      summary: sourceName,
+      regionHint: forceIndia ? 'India' : '',
+    });
   }
   return items;
 }
@@ -156,7 +265,8 @@ async function fetchDevpost() {
       ok = true;
       for (const h of data.hackathons || []) {
         const themes = (h.themes || []).map((t) => t.name).join(' ');
-        const haystack = `${h.title || ''} ${h.organization_name || ''} ${themes}`;
+        const loc = h.displayed_location?.location || 'Online';
+        const haystack = `${h.title || ''} ${h.organization_name || ''} ${themes} ${loc}`;
         if (!HW_REGEX.test(haystack)) continue;
         collected.push({
           title: decodeEntities(h.title),
@@ -165,7 +275,7 @@ async function fetchDevpost() {
           kind: 'event',
           category: classifyEventCategory(haystack),
           track: classifyTrack(haystack),
-          location: h.displayed_location?.location || 'Online',
+          location: loc,
           date: h.submission_period_dates || '',
           deadline: h.time_left_to_submission || '',
           url: h.url,
@@ -177,6 +287,121 @@ async function fetchDevpost() {
     }
   }
   return { name: 'Devpost Public API', ok, items: collected };
+}
+
+async function fetchUnstop() {
+  const endpoints = [
+    { kind: 'internship', url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=internships&searchTerm=VLSI&per_page=20&page=1' },
+    { kind: 'internship', url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=internships&searchTerm=embedded&per_page=20&page=1' },
+    { kind: 'event', url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&searchTerm=VLSI&per_page=20&page=1' },
+    { kind: 'event', url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&searchTerm=embedded&per_page=20&page=1' },
+    { kind: 'event', url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=workshops&searchTerm=VLSI&per_page=15&page=1' },
+  ];
+  const collected = [];
+  let ok = false;
+
+  for (const ep of endpoints) {
+    try {
+      const res = await fetchWithTimeout(ep.url, {
+        accept: 'application/json',
+        headers: { Referer: 'https://unstop.com/' },
+      });
+      if (!res.ok) continue;
+      const json = await res.json();
+      const rows = json?.data?.data || json?.data || [];
+      if (!Array.isArray(rows)) continue;
+      ok = true;
+
+      for (const row of rows) {
+        const title = decodeEntities(row.title || row.name || '');
+        if (!title) continue;
+        const org = decodeEntities(row.organisation?.name || row.company_name || 'Unstop');
+        const publicPath = row.public_url || '';
+        const url = publicPath.startsWith('http')
+          ? publicPath
+          : publicPath
+            ? `https://unstop.com/${publicPath.replace(/^\/+/, '')}`
+            : '';
+        if (!url) continue;
+
+        const cityList = Array.isArray(row.jobDetail?.locations) ? row.jobDetail.locations.join(', ') : '';
+        const regionType = row.region || row.type || '';
+        const loc = cityList || (/online/i.test(regionType) ? 'Online (India)' : 'India');
+        const haystack = `${title} ${org} ${loc} ${row.filters?.map((f) => f.name).join(' ') || ''}`;
+        if (!HW_REGEX.test(haystack) && !/vlsi|embedded/i.test(ep.url)) continue;
+
+        const endRaw = row.end_date || row.regnRequirements?.end_regn_dt || '';
+        const deadline = endRaw ? String(endRaw).slice(0, 10) : '';
+
+        collected.push({
+          title,
+          org,
+          platform: 'Unstop',
+          kind: ep.kind,
+          category: ep.kind === 'internship' ? 'Internships' : classifyEventCategory(haystack),
+          track: classifyTrack(haystack),
+          location: loc,
+          date: deadline,
+          deadline,
+          url,
+          summary: ep.kind === 'internship' ? `Unstop internship · ${loc}` : `Unstop ${row.type || 'event'} · ${loc}`,
+          regionHint: 'India',
+        });
+      }
+    } catch (err) {
+      console.warn(`[unstop] warning: ${err.message}`);
+    }
+  }
+  return { name: 'Unstop Public API', ok, items: collected };
+}
+
+async function fetchDevfolio() {
+  const collected = [];
+  let ok = false;
+
+  try {
+    const res = await fetchWithTimeout(
+      'https://api.devfolio.co/api/hackathons?filter=application_open&page=1&limit=30',
+      { accept: 'application/json' }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const rows = data?.result || data?.hackathons || (Array.isArray(data) ? data : []);
+      if (Array.isArray(rows)) {
+        ok = true;
+        for (const h of rows) {
+          const title = decodeEntities(h.name || h.title || '');
+          const slug = h.slug || '';
+          const url = h.hackathon_url || (slug ? `https://${slug}.devfolio.co` : '');
+          if (!title || !url) continue;
+          const desc = decodeEntities(h.tagline || h.desc || '');
+          const loc = h.is_online ? 'Online' : decodeEntities(h.city || h.location || 'India');
+          const haystack = `${title} ${desc} ${loc}`;
+          // Include hardware/ECE/IoT hackathons, plus major India hackathons
+          const isHw = HW_REGEX.test(haystack);
+          const isIndia = INDIA_REGEX.test(haystack) || !h.country || /india/i.test(h.country);
+          if (!isHw && !isIndia) continue;
+
+          collected.push({
+            title,
+            org: 'Devfolio',
+            platform: 'Devfolio',
+            kind: 'event',
+            category: isHw ? classifyEventCategory(haystack) : 'Hackathons',
+            track: isHw ? classifyTrack(haystack) : 'Embedded',
+            location: loc,
+            date: String(h.starts_at || '').slice(0, 10),
+            deadline: String(h.ends_at || '').slice(0, 10),
+            url,
+            summary: desc || 'Open hackathon on Devfolio.',
+          });
+        }
+      }
+    }
+  } catch (err) {
+    console.warn(`[devfolio] warning: ${err.message}`);
+  }
+  return { name: 'Devfolio Public API', ok, items: collected };
 }
 
 async function fetchMLH() {
@@ -194,7 +419,6 @@ async function fetchMLH() {
       const body = await res.text();
       ok = true;
 
-      // Extract structured event cards from MLH HTML safely
       const cards = body.match(/<div[^>]*class="[^"]*event[^"]*"[\s\S]*?<\/div>\s*<\/div>/gi) || [];
       for (const card of cards) {
         const linkM = card.match(/href="(https:\/\/[^"]+)"/i);
@@ -203,8 +427,9 @@ async function fetchMLH() {
         const locM = card.match(/<div[^>]*class="[^"]*event-location[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
         if (!linkM || !nameM) continue;
         const title = decodeEntities(nameM[1]);
-        const haystack = `${title} hackathon`;
-        if (!HW_REGEX.test(haystack)) continue;
+        const loc = decodeEntities(locM ? locM[1] : 'Global');
+        const haystack = `${title} ${loc} hackathon`;
+        if (!HW_REGEX.test(haystack) && !INDIA_REGEX.test(haystack)) continue;
         collected.push({
           title,
           org: 'MLH',
@@ -212,7 +437,7 @@ async function fetchMLH() {
           kind: 'event',
           category: 'Hackathons',
           track: classifyTrack(haystack),
-          location: decodeEntities(locM ? locM[1] : 'Global'),
+          location: loc,
           date: decodeEntities(dateM ? dateM[1] : ''),
           deadline: '',
           url: linkM[1],
@@ -227,11 +452,14 @@ async function fetchMLH() {
   return { name: 'MLH Events', ok, items: collected };
 }
 
-async function fetchRssFeeds() {
+async function fetchHardwareNewsFeeds() {
   const feeds = [
-    { name: 'IEEE Spectrum', platform: 'IEEE', url: 'https://spectrum.ieee.org/feeds/feed.rss' },
-    { name: 'Hackaday', platform: 'Hackaday', url: 'https://hackaday.com/blog/feed/' },
-    { name: 'Tiny Tapeout', platform: 'Tiny Tapeout', url: 'https://tinytapeout.com/feed.xml' },
+    { name: 'FOSSi Foundation', platform: 'FOSSi', url: 'https://fossi-foundation.org/feed.xml', trust: true },
+    { name: 'RISC-V International', platform: 'RISC-V', url: 'https://riscv.org/feed/', trust: true },
+    { name: 'RISC-V Blog', platform: 'RISC-V', url: 'https://riscv.org/blog/feed/', trust: true },
+    { name: 'Tiny Tapeout', platform: 'Tiny Tapeout', url: 'https://tinytapeout.com/feed.xml', trust: true },
+    { name: 'IEEE Spectrum', platform: 'IEEE', url: 'https://spectrum.ieee.org/feeds/feed.rss', trust: false },
+    { name: 'Hackaday', platform: 'Hackaday', url: 'https://hackaday.com/blog/feed/', trust: false },
   ];
   const collected = [];
   let okCount = 0;
@@ -245,7 +473,11 @@ async function fetchRssFeeds() {
       const parsed = parseRssItems(xml);
       for (const item of parsed) {
         const haystack = `${item.title} ${item.description}`;
-        if (!HW_REGEX.test(haystack) || !EVENT_INTENT_REGEX.test(haystack)) continue;
+        const matches = feed.trust
+          ? (EVENT_INTENT_REGEX.test(haystack) || /\b(shuttle|tapeout|workshop|summit|conference|meetup|student|gsoc|lfx)\b/i.test(haystack))
+          : (HW_REGEX.test(haystack) && EVENT_INTENT_REGEX.test(haystack));
+        if (!matches) continue;
+
         collected.push({
           title: item.title,
           org: feed.name,
@@ -253,43 +485,67 @@ async function fetchRssFeeds() {
           kind: /\bintern(ship)?\b/i.test(haystack) ? 'internship' : 'event',
           category: classifyEventCategory(haystack),
           track: classifyTrack(haystack),
-          location: 'Online / Check link',
+          location: INDIA_REGEX.test(haystack) ? 'India' : 'Online / Global',
           date: item.date,
           deadline: '',
           url: item.url,
-          summary: item.description || `${feed.name} announcement.`,
+          summary: item.description || `${feed.name} update.`,
         });
       }
     } catch (err) {
       console.warn(`[rss:${feed.name}] warning: ${err.message}`);
     }
   }
-  return { name: 'IEEE / Hackaday / Tiny Tapeout RSS', ok: okCount > 0, items: collected };
+
+  // ChipIN / C2S India Programme (safe HTML check — no RSS feed officially exposed)
+  try {
+    const res = await fetchWithTimeout('https://www.c2s.gov.in/', { accept: 'text/html' });
+    if (res.ok) {
+      okCount++;
+      const html = await res.text();
+      if (/workshop|training|hackathon|internship|fdp|bootcamp|chips to startup/i.test(html)) {
+        collected.push({
+          title: 'ChipIN / C2S Programme — Semiconductor & EDA Portal',
+          org: 'MeitY C2S / ChipIN Centre',
+          platform: 'ChipIN / C2S',
+          kind: 'event',
+          category: 'Workshops',
+          track: 'VLSI / RTL',
+          location: 'India',
+          date: new Date().toISOString().slice(0, 10),
+          deadline: '',
+          url: 'https://www.c2s.gov.in/',
+          summary: 'Official India Chips to Startup (C2S) training, workshops & EDA access updates.',
+          regionHint: 'India',
+        });
+      }
+    }
+  } catch (err) {
+    console.warn(`[c2s] warning: ${err.message}`);
+  }
+
+  return { name: 'FOSSi / RISC-V / ChipIN / IEEE / Hackaday Feeds', ok: okCount > 0, items: collected };
 }
 
 async function fetchGitHubInternships() {
-  const repos = [
-    {
-      name: 'SimplifyJobs Summer 2027',
-      url: 'https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json',
-    },
-    {
-      name: 'SimplifyJobs Summer 2026',
-      url: 'https://raw.githubusercontent.com/SimplifyJobs/Summer2026-Internships/dev/.github/scripts/listings.json',
-    },
-    {
-      name: 'vanshb03 Summer 2026',
-      url: 'https://raw.githubusercontent.com/vanshb03/Summer2026-Internship/dev/.github/scripts/listings.json',
-    },
-    {
-      name: 'SimplifyJobs New Grad',
-      url: 'https://raw.githubusercontent.com/SimplifyJobs/New-Grad-Positions/dev/.github/scripts/listings.json',
-    },
+  const jsonRepos = [
+    { name: 'SimplifyJobs Summer 2027', url: 'https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json' },
+    { name: 'SimplifyJobs Summer 2026', url: 'https://raw.githubusercontent.com/SimplifyJobs/Summer2026-Internships/dev/.github/scripts/listings.json' },
+    { name: 'vanshb03 Summer 2026', url: 'https://raw.githubusercontent.com/vanshb03/Summer2026-Internship/dev/.github/scripts/listings.json' },
+    { name: 'SimplifyJobs New Grad', url: 'https://raw.githubusercontent.com/SimplifyJobs/New-Grad-Positions/dev/.github/scripts/listings.json' },
   ];
+
+  const mdRepos = [
+    { name: 'India Internships & Fresher Jobs', url: 'https://raw.githubusercontent.com/Paulie-Aditya/india-internships-and-fresher-jobs/main/README.md', forceIndia: true },
+    { name: 'Hardware Internships 2027', url: 'https://raw.githubusercontent.com/zagaris/hardware-internships-2027/main/README.md', forceIndia: false },
+    { name: 'Resumax Tech Internships', url: 'https://raw.githubusercontent.com/resumax/tech-internships/main/README.md', forceIndia: false },
+  ];
+
   const collected = [];
   let okCount = 0;
 
-  for (const src of repos) {
+  // Structured JSON repos
+  for (const src of jsonRepos) {
     try {
       const res = await fetchWithTimeout(src.url, { accept: 'application/json' });
       if (!res.ok) continue;
@@ -297,20 +553,19 @@ async function fetchGitHubInternships() {
       if (!Array.isArray(listings)) continue;
       okCount++;
 
-      // Prefer active hardware/ECE internships sorted newest first
       const matches = [];
       for (const item of listings) {
-        if (item.active === false) continue;
-        if (item.is_visible === false) continue;
+        if (item.active === false || item.is_visible === false) continue;
         const category = String(item.category || '');
         const title = String(item.title || '');
         const company = String(item.company_name || '');
-        const haystack = `${title} ${company} ${category}`;
+        const locs = Array.isArray(item.locations) ? item.locations.slice(0, 3).join(', ') : '';
+        const haystack = `${title} ${company} ${category} ${locs}`;
         const isHwCategory = /hardware|embedded|semiconductor|silicon|asic|fpga|vlsi|electrical/i.test(category);
-        if (!isHwCategory && !HW_REGEX.test(haystack)) continue;
+        if (!isHwCategory && !isRelevantHardwareTitle(title, haystack)) continue;
+        if (EXCLUDE_TITLE_REGEX.test(title) && !CORE_ECE_REGEX.test(title)) continue;
         if (!item.url) continue;
 
-        const locs = Array.isArray(item.locations) ? item.locations.slice(0, 3).join(', ') : '';
         const ts = typeof item.date_posted === 'number'
           ? new Date(item.date_posted * 1000).toISOString().slice(0, 10)
           : String(item.date_posted || '').slice(0, 10);
@@ -331,13 +586,27 @@ async function fetchGitHubInternships() {
       }
 
       matches.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      // Take top 30 per repo before link verification so runtime stays fast
-      collected.push(...matches.slice(0, 30));
+      collected.push(...matches.slice(0, 35));
     } catch (err) {
-      console.warn(`[github-internships:${src.name}] warning: ${err.message}`);
+      console.warn(`[github-json:${src.name}] warning: ${err.message}`);
     }
   }
-  return { name: 'Curated GitHub Internship Repos', ok: okCount > 0, items: collected };
+
+  // Markdown table repos (India off-campus + 2027 hardware)
+  for (const src of mdRepos) {
+    try {
+      const res = await fetchWithTimeout(src.url, { accept: 'text/plain, text/markdown' });
+      if (!res.ok) continue;
+      const md = await res.text();
+      okCount++;
+      const parsed = parseMarkdownInternshipTable(md, src.name, src.forceIndia);
+      collected.push(...parsed.slice(0, 30));
+    } catch (err) {
+      console.warn(`[github-md:${src.name}] warning: ${err.message}`);
+    }
+  }
+
+  return { name: 'Global & India GitHub Internship Repos', ok: okCount > 0, items: collected };
 }
 
 // ---------------- HTTP 200 Link Verification ----------------
@@ -350,8 +619,7 @@ async function verifyHttp200(url) {
       VERIFY_TIMEOUT_MS
     );
     if (headRes.status === 200) return true;
-    // Some servers disallow HEAD (405) or return 403/400 on HEAD only -> fallback to lightweight GET
-    if (headRes.status === 405 || headRes.status === 403 || headRes.status === 400 || headRes.status === 501) {
+    if ([400, 403, 405, 501].includes(headRes.status)) {
       const getRes = await fetchWithTimeout(
         url,
         { method: 'GET', accept: 'text/html,application/xhtml+xml,*/*;q=0.8', headers: { Range: 'bytes=0-1024' } },
@@ -390,12 +658,14 @@ async function filterVerified(items) {
 // ---------------- Main ----------------
 
 async function main() {
-  console.log('[SiliconPulse] Starting live opportunity fetch...');
+  console.log('[SiliconPulse] Starting India-first live opportunity fetch...');
 
   const results = await Promise.all([
     fetchDevpost(),
+    fetchUnstop(),
+    fetchDevfolio(),
     fetchMLH(),
-    fetchRssFeeds(),
+    fetchHardwareNewsFeeds(),
     fetchGitHubInternships(),
   ]);
 
@@ -407,43 +677,56 @@ async function main() {
     console.log(`  - ${r.name}: ok=${r.ok}, matched=${r.items.length}`);
   }
 
-  // Deduplicate by normalized URL
+  // Deduplicate by normalized URL, attach region + relevance score
   const seen = new Set();
   const deduped = [];
   for (const item of rawItems) {
     const norm = normalizeUrl(item.url);
     if (!norm || seen.has(norm)) continue;
     seen.add(norm);
-    deduped.push({ ...item, url: norm });
+
+    const region = item.regionHint || classifyRegion(item.location, `${item.title} ${item.org} ${item.summary}`);
+    const enriched = {
+      ...item,
+      url: norm,
+      region,
+    };
+    delete enriched.regionHint;
+    enriched.score = computeRelevanceScore(enriched);
+    deduped.push(enriched);
   }
+
+  // Sort candidates by score DESC before verifying so top India/VLSI items are always prioritized
+  deduped.sort((a, b) => (b.score - a.score) || (b.date || '').localeCompare(a.date || ''));
   console.log(`[SiliconPulse] Deduplicated candidates: ${deduped.length}`);
 
-  // Verify HTTP 200 on every candidate
-  const verified = await filterVerified(deduped);
+  // Cap verification batch cleanly at top 140 highest-scoring candidates so CI stays fast
+  const toVerify = deduped.slice(0, 140);
+  const verified = await filterVerified(toVerify);
   console.log(`[SiliconPulse] Verified HTTP 200 items: ${verified.length}`);
 
-  // Split & sort newest first
+  const sortByScoreThenDate = (a, b) => (b.score - a.score) || (b.date || '').localeCompare(a.date || '');
+
   const internships = verified
     .filter((x) => x.kind === 'internship')
-    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .sort(sortByScoreThenDate)
     .slice(0, MAX_INTERNSHIPS);
 
   const events = verified
     .filter((x) => x.kind === 'event')
-    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .sort(sortByScoreThenDate)
     .slice(0, MAX_EVENTS);
 
-  // Guard: do not clobber existing verified data if all sources failed transiently
+  // Guard: do not clobber existing verified data on total transient outage
   if (verified.length === 0 && fs.existsSync(OUT_PATH)) {
     try {
       const existing = JSON.parse(fs.readFileSync(OUT_PATH, 'utf8'));
-      const hadExisting = (existing.internships?.length || 0) + (existing.events?.length || 0) > 0;
-      if (hadExisting) {
+      if ((existing.internships?.length || 0) + (existing.events?.length || 0) > 0) {
         console.log('[SiliconPulse] 0 new verified items — keeping previous verified file intact.');
         return;
       }
     } catch {
-      // Proceed to write fresh JSON
+      // Proceed to write fresh output
     }
   }
 
