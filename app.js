@@ -113,6 +113,16 @@ function escapeHTML(str = '') {
   ));
 }
 
+function safeUrl(raw) {
+  if (!raw) return '';
+  try {
+    const u = new URL(String(raw).trim(), window.location.href);
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+
 function showToast(msg, options = {}) {
   const el = document.getElementById('toast');
   const { duration = 2400, actionLabel = '', onAction = null } = options;
@@ -468,7 +478,7 @@ function renderGitHubData(user, stats, meta = {}) {
     return;
   }
   list.innerHTML = stats.recent.map((item) => `
-    <a class="list-item" href="${escapeHTML(item.url)}" target="_blank" rel="noopener">
+    <a class="list-item" href="${escapeHTML(safeUrl(item.url) || '#')}" target="_blank" rel="noopener noreferrer">
       <div class="list-item-main">
         <strong>${escapeHTML(item.repo)}</strong>
         <span>${escapeHTML(item.detail)} · ${escapeHTML(item.time)}</span>
@@ -816,7 +826,7 @@ function renderFeeds() {
     ? filtered.map((p) => {
       const href = state.activeWindow === 'day' ? p.urlDay : p.urlWeek;
       return `
-        <a class="card feed-card" href="${escapeHTML(href)}" target="_blank" rel="noopener">
+        <a class="card feed-card" href="${escapeHTML(safeUrl(href) || '#')}" target="_blank" rel="noopener noreferrer">
           <div class="feed-top">
             <span class="feed-badge">${escapeHTML(p.badge)}</span>
             <span class="feed-track">${escapeHTML(p.track)} · ${state.activeWindow === 'day' ? '24h' : '7d'} ↗</span>
@@ -839,7 +849,7 @@ function renderFeeds() {
 
   portals.innerHTML = filteredPortals.length
     ? filteredPortals.map((c) => `
-      <a class="list-item" href="${escapeHTML(c.url)}" target="_blank" rel="noopener">
+      <a class="list-item" href="${escapeHTML(safeUrl(c.url) || '#')}" target="_blank" rel="noopener noreferrer">
         <div class="list-item-main">
           <strong>${escapeHTML(c.name)}</strong>
           <span>${escapeHTML(c.focus)}</span>
@@ -950,7 +960,7 @@ function renderHackathons() {
     filtered = sortOpportunities(filtered, state.hackSort);
     list.innerHTML = filtered.length
       ? filtered.map((h) => `
-        <a class="card feed-card" href="${escapeHTML(h.url)}" target="_blank" rel="noopener">
+        <a class="card feed-card" href="${escapeHTML(safeUrl(h.url) || '#')}" target="_blank" rel="noopener noreferrer">
           <div class="feed-top">
             <span class="feed-badge">${escapeHTML(h.badge)}</span>
             <span class="feed-track">${escapeHTML(h.category)} · ${escapeHTML(h.type)} ↗</span>
@@ -972,7 +982,7 @@ function renderHackathons() {
     items = sortOpportunities(items, state.hackSort);
     flagship.innerHTML = items.length
       ? items.map((f) => `
-        <a class="list-item" href="${escapeHTML(f.url)}" target="_blank" rel="noopener">
+        <a class="list-item" href="${escapeHTML(safeUrl(f.url) || '#')}" target="_blank" rel="noopener noreferrer">
           <div class="list-item-main">
             <strong>${escapeHTML(f.name)}</strong>
             <span>${escapeHTML(f.focus)}</span>
@@ -992,7 +1002,7 @@ function renderEvents() {
     const filtered = eventFeeds.filter((e) => matchEventCategory(e, state.activeEventCat));
     list.innerHTML = filtered.length
       ? filtered.map((e) => `
-        <a class="card feed-card" href="${escapeHTML(e.url)}" target="_blank" rel="noopener">
+        <a class="card feed-card" href="${escapeHTML(safeUrl(e.url) || '#')}" target="_blank" rel="noopener noreferrer">
           <div class="feed-top">
             <span class="feed-badge">${escapeHTML(e.badge)}</span>
             <span class="feed-track">${escapeHTML(e.category)} · ${escapeHTML(e.type)} ↗</span>
@@ -1009,7 +1019,7 @@ function renderEvents() {
     const flagshipItems = (state.feeds.flagshipEvents || []).filter((f) => matchEventCategory(f, state.activeEventCat));
     flagship.innerHTML = flagshipItems.length
       ? flagshipItems.map((f) => `
-        <a class="list-item" href="${escapeHTML(f.url)}" target="_blank" rel="noopener">
+        <a class="list-item" href="${escapeHTML(safeUrl(f.url) || '#')}" target="_blank" rel="noopener noreferrer">
           <div class="list-item-main">
             <strong>${escapeHTML(f.name)}</strong>
             <span>${escapeHTML(f.focus)}</span>
@@ -1118,7 +1128,7 @@ function buildLiveCardHTML(item, idx, kind) {
       <div class="live-card-meta">${metaParts.map((m) => `<span>${escapeHTML(m)}</span>`).join('')}${dueInfo && item.deadline ? `<span>Due: ${escapeHTML(item.deadline)}</span>` : ''}</div>
       ${item.summary ? `<p class="muted small">${escapeHTML(item.summary)}</p>` : ''}
       <div class="live-card-actions">
-        <a class="text-btn" href="${escapeHTML(item.url)}" target="_blank" rel="noopener">Open Posting ↗</a>
+        ${safeUrl(item.url) ? `<a class="text-btn" href="${escapeHTML(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer">Open Posting ↗</a>` : ''}
         ${tracked
           ? `<button class="btn subtle small tracked-btn" data-open-tracked="1">✓ Tracked</button>`
           : `<button class="btn subtle small" data-track-live="${kind}:${idx}">+ Track</button>`}
@@ -1327,7 +1337,8 @@ function downloadRoleCalendarAlert(role) {
     `Platform: ${role.platform || 'N/A'}`,
     `Track: ${role.track || 'N/A'}`
   ];
-  if (role.url) descParts.push(`Apply here: ${role.url}`);
+  const safeRoleUrl = safeUrl(role.url);
+  if (safeRoleUrl) descParts.push(`Apply here: ${safeRoleUrl}`);
   if (role.notes) descParts.push(`Notes: ${role.notes}`);
 
   const ics = [
@@ -1342,7 +1353,7 @@ function downloadRoleCalendarAlert(role) {
     'DURATION:PT30M',
     `SUMMARY:${escapeIcsText(`Deadline Tomorrow: ${role.title} @ ${role.company}`)}`,
     `DESCRIPTION:${escapeIcsText(descParts.join('\n'))}`,
-    ...(role.url ? [`URL:${role.url}`] : []),
+    ...(safeRoleUrl ? [`URL:${safeRoleUrl}`] : []),
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
     `DESCRIPTION:${escapeIcsText(`${role.title} deadline is tomorrow (${role.deadline})!`)}`,
@@ -1431,7 +1442,7 @@ function renderTracker() {
         </div>
         ${r.notes ? `<p class="tracker-notes">${escapeHTML(r.notes)}</p>` : ''}
         <div class="tracker-actions">
-          ${r.url ? `<a class="text-btn" href="${escapeHTML(r.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
+          ${safeUrl(r.url) ? `<a class="text-btn" href="${escapeHTML(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ''}
           ${info ? `<button class="text-btn" data-cal-alert="${escapeHTML(r.id)}">Calendar Alert</button>` : ''}
           <button class="text-btn desk-quick-advance" data-cycle="${escapeHTML(r.id)}" title="Advance status">Next →</button>
           <button class="text-btn" data-edit="${escapeHTML(r.id)}">Edit</button>
@@ -2283,7 +2294,7 @@ async function init() {
       track: document.getElementById('roleTrack').value,
       status: document.getElementById('roleStatus').value,
       deadline: document.getElementById('roleDeadline').value,
-      url: document.getElementById('roleUrl').value.trim(),
+      url: safeUrl(document.getElementById('roleUrl').value.trim()),
       notes: document.getElementById('roleNotes').value.trim()
     };
     if (id) {
