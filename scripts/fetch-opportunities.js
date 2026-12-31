@@ -30,7 +30,7 @@ const MAX_EVENTS = 45;
 // Core hardware / ECE / VLSI keywords
 const CORE_ECE_REGEX = /\b(vlsi|rtl|verilog|systemverilog|vhdl|fpga|embedded|firmware|pcb|asic|soc|semiconductor|silicon|microcontroller|stm32|esp32|risc[- ]?v|analog|mixed[- ]?signal|chip|tapeout|eda|physical design|dft|sta|vivado|zynq)\b/i;
 const HW_REGEX = /\b(vlsi|rtl|verilog|systemverilog|vhdl|fpga|embedded|firmware|pcb|asic|soc|semiconductor|silicon|microcontroller|stm32|esp32|risc[- ]?v|hardware|analog|mixed[- ]?signal|chip|tapeout|eda|iot|robotics|arduino|zynq|electrical|electronics)\b/i;
-const EXCLUDE_TITLE_REGEX = /\b(geomatics|civil|structural|chemical|supply chain|procurement|logistics|sales|marketing|finance|human resources|\bhr\b|recruiter|legal|accounting|operations analyst)\b/i;
+const EXCLUDE_TITLE_REGEX = /\b(geomatics|civil|structural|chemical|supply chain|procurement|logistics|sales|marketing|finance|human resources|\bhr\b|recruiter|legal|accounting|operations analyst|soc\s+analyst|security\s+operations|cyber\s*security|siem|pentest|penetration\s+test)\b/i;
 const EVENT_INTENT_REGEX = /\b(hackathon|hack|contest|challenge|competition|workshop|webinar|summit|conference|symposium|bootcamp|fellowship|internship|intern|tapeout|shuttle|open[- ]?source|call for|register|registration|event|prize|student|release|announc)\b/i;
 
 // Region detection regexes
@@ -43,11 +43,20 @@ function decodeEntities(str) {
   return String(str || '')
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -322,7 +331,7 @@ function parseMarkdownInternshipTable(md, sourceName, forceIndia = false) {
     const url = linkM[1];
     if (/simplify\.jobs\/p\/|github\.com\/.*\/actions|img\.shields\.io/i.test(url)) continue;
 
-    const cleanCols = cols.map((c) => decodeEntities(c.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).replace(/\*\*|__/g, '').trim());
+    const cleanCols = cols.map((c) => decodeEntities(c.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).replace(/\*\*|__/g, '').replace(/^[\u{1F195}\u{1F525}\u{1F680}\u{2B50}\u{2728}\s]+/u, '').trim());
     const company = cleanCols[0] || 'Company';
     const role = cleanCols[1] || cleanCols[0] || '';
     const location = cleanCols[2] || (forceIndia ? 'India' : 'Check posting');
