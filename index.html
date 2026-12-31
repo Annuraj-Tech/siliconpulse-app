@@ -75,116 +75,134 @@
           <button class="btn primary small" id="installAppBtn">Install</button>
         </div>
 
-        <!-- GitHub Live Status Card -->
-        <div class="card hero-card" id="ghStatusCard">
-          <div class="card-head">
-            <span class="pill" id="ghStatusPill">Checking GitHub...</span>
-            <span class="mono muted small" id="ghUserLabel">@Annuraj-Tech</span>
-          </div>
-          <div class="hero-main">
-            <div>
-              <div class="hero-title" id="ghHeadline">Syncing push activity</div>
-              <p class="muted small" id="ghSubtext">Fetching public events from GitHub API.</p>
+        <div class="today-grid">
+          <div class="today-main">
+            <!-- GitHub Live Status Card -->
+            <div class="card hero-card" id="ghStatusCard">
+              <div class="card-head">
+                <span class="pill" id="ghStatusPill">Checking GitHub...</span>
+                <span class="mono muted small" id="ghUserLabel">@Annuraj-Tech</span>
+              </div>
+              <div class="hero-main">
+                <div>
+                  <div class="hero-title" id="ghHeadline">Syncing push activity</div>
+                  <p class="muted small" id="ghSubtext">Fetching public events from GitHub API.</p>
+                </div>
+                <div class="status-ring" id="ghStatusRing" aria-hidden="true">
+                  <span class="ring-num" id="ghStreakNum">—</span>
+                  <span class="ring-lbl">day streak</span>
+                </div>
+              </div>
+
+              <div class="metrics-row hero-metrics">
+                <div class="metric desk-only-metric">
+                  <span class="metric-val" id="ghStreakStat">—</span>
+                  <span class="metric-lbl">Day Streak</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-val" id="ghTodayCount">—</span>
+                  <span class="metric-lbl">Pushes Today</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-val" id="ghRepoCount">—</span>
+                  <span class="metric-lbl">Public Repos</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-val" id="ghCountdown">—</span>
+                  <span class="metric-lbl">To Midnight</span>
+                </div>
+              </div>
+              <p class="micro muted" id="ghSyncNote">Streak calculated from recent public GitHub events (~90 days).</p>
             </div>
-            <div class="status-ring" id="ghStatusRing" aria-hidden="true">
-              <span class="ring-num" id="ghStreakNum">—</span>
-              <span class="ring-lbl">day streak</span>
+
+            <!-- 28-Day SVG Activity Bar / Heatmap -->
+            <div class="today-heatmap-block">
+              <div class="section-head">
+                <h2>28-Day Push Activity</h2>
+                <span class="mono muted micro" id="heatmapSummary">—</span>
+              </div>
+              <div class="card heatmap-card">
+                <div id="activityHeatmap" class="heatmap-wrap" role="img" aria-label="28-day GitHub contribution activity chart">
+                  <p class="muted small empty-msg">Loading 28-day activity...</p>
+                </div>
+                <div class="heatmap-axis mono micro muted">
+                  <span>28d ago</span>
+                  <span class="heatmap-legend">
+                    <span>Less</span>
+                    <i class="hm-swatch l0"></i>
+                    <i class="hm-swatch l1"></i>
+                    <i class="hm-swatch l2"></i>
+                    <i class="hm-swatch l3"></i>
+                    <i class="hm-swatch l4"></i>
+                    <span>More</span>
+                  </span>
+                  <span>Today</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent GitHub Activity -->
+            <div class="today-recent-block">
+              <div class="section-head">
+                <h2>Recent Activity</h2>
+                <a class="text-btn" id="ghProfileLink" href="https://github.com/Annuraj-Tech" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+              <div class="card list-card" id="recentEventsList">
+                <p class="muted small empty-msg">Loading recent commits and pushes...</p>
+              </div>
             </div>
           </div>
 
-          <div class="metrics-row">
-            <div class="metric">
-              <span class="metric-val" id="ghTodayCount">—</span>
-              <span class="metric-lbl">Pushes Today</span>
+          <aside class="today-side" aria-label="Reminders and daily idea">
+            <!-- Today's Daily Reminders -->
+            <div class="today-reminders-block">
+              <div class="section-head">
+                <h2>Daily Reminders</h2>
+                <button class="text-btn" data-goto="tab-settings">Edit times</button>
+              </div>
+              <div class="card reminder-list">
+                <div class="reminder-row">
+                  <div class="reminder-time mono" id="remJobTimeLabel">09:00</div>
+                  <div class="reminder-info">
+                    <strong>VLSI &amp; Embedded Check</strong>
+                    <span class="muted small">Browse fresh LinkedIn, Unstop &amp; chipmaker roles</span>
+                  </div>
+                  <button class="btn subtle small" data-goto="tab-jobs">Open</button>
+                </div>
+                <div class="divider"></div>
+                <div class="reminder-row">
+                  <div class="reminder-time mono">WEEK</div>
+                  <div class="reminder-info">
+                    <strong>Hackathons &amp; Workshops</strong>
+                    <span class="muted small">Upcoming VLSI, Embedded, FPGA &amp; open hackathons</span>
+                  </div>
+                  <button class="btn subtle small" data-goto="tab-hackathons">Browse</button>
+                </div>
+                <div class="divider"></div>
+                <div class="reminder-row">
+                  <div class="reminder-time mono" id="remPushTimeLabel">21:00</div>
+                  <div class="reminder-info">
+                    <strong>Daily GitHub Push</strong>
+                    <span class="muted small">Ship RTL, SPICE, firmware, or docs commit</span>
+                  </div>
+                  <button class="btn subtle small" id="quickIcsBtn">Alarm</button>
+                </div>
+              </div>
             </div>
-            <div class="metric">
-              <span class="metric-val" id="ghRepoCount">—</span>
-              <span class="metric-lbl">Public Repos</span>
-            </div>
-            <div class="metric">
-              <span class="metric-val" id="ghCountdown">—</span>
-              <span class="metric-lbl">To Midnight</span>
-            </div>
-          </div>
-          <p class="micro muted" id="ghSyncNote">Streak calculated from recent public GitHub events (~90 days).</p>
-        </div>
 
-        <!-- 28-Day SVG Activity Bar / Heatmap -->
-        <div class="section-head">
-          <h2>28-Day Push Activity</h2>
-          <span class="mono muted micro" id="heatmapSummary">—</span>
-        </div>
-        <div class="card heatmap-card">
-          <div id="activityHeatmap" class="heatmap-wrap" role="img" aria-label="28-day GitHub contribution activity chart">
-            <p class="muted small empty-msg">Loading 28-day activity...</p>
-          </div>
-          <div class="heatmap-axis mono micro muted">
-            <span>28d ago</span>
-            <span class="heatmap-legend">
-              <span>Less</span>
-              <i class="hm-swatch l0"></i>
-              <i class="hm-swatch l1"></i>
-              <i class="hm-swatch l2"></i>
-              <i class="hm-swatch l3"></i>
-              <i class="hm-swatch l4"></i>
-              <span>More</span>
-            </span>
-            <span>Today</span>
-          </div>
-        </div>
-
-        <!-- Today's Daily Reminders -->
-        <div class="section-head">
-          <h2>Daily Reminders</h2>
-          <button class="text-btn" data-goto="tab-settings">Edit times</button>
-        </div>
-        <div class="card reminder-list">
-          <div class="reminder-row">
-            <div class="reminder-time mono" id="remJobTimeLabel">09:00</div>
-            <div class="reminder-info">
-              <strong>VLSI &amp; Embedded Check</strong>
-              <span class="muted small">Browse fresh LinkedIn, Unstop &amp; chipmaker roles</span>
+            <!-- Smart Daily Build Idea -->
+            <div class="today-idea-block">
+              <div class="section-head">
+                <h2>Today's Micro-Project Idea</h2>
+                <button class="text-btn" id="shuffleIdeaBtn">Shuffle</button>
+              </div>
+              <div class="card idea-card">
+                <span class="tag" id="ideaTrack">Verilog RTL</span>
+                <h3 id="ideaTitle">—</h3>
+                <p class="muted small" id="ideaDesc">—</p>
+              </div>
             </div>
-            <button class="btn subtle small" data-goto="tab-jobs">Open</button>
-          </div>
-          <div class="divider"></div>
-          <div class="reminder-row">
-            <div class="reminder-time mono">WEEK</div>
-            <div class="reminder-info">
-              <strong>Hackathons &amp; Workshops</strong>
-              <span class="muted small">Upcoming VLSI, Embedded, FPGA &amp; open hackathons</span>
-            </div>
-            <button class="btn subtle small" data-goto="tab-events">Browse</button>
-          </div>
-          <div class="divider"></div>
-          <div class="reminder-row">
-            <div class="reminder-time mono" id="remPushTimeLabel">21:00</div>
-            <div class="reminder-info">
-              <strong>Daily GitHub Push</strong>
-              <span class="muted small">Ship RTL, SPICE, firmware, or docs commit</span>
-            </div>
-            <button class="btn subtle small" id="quickIcsBtn">Alarm</button>
-          </div>
-        </div>
-
-        <!-- Smart Daily Build Idea -->
-        <div class="section-head">
-          <h2>Today's Micro-Project Idea</h2>
-          <button class="text-btn" id="shuffleIdeaBtn">Shuffle</button>
-        </div>
-        <div class="card idea-card">
-          <span class="tag" id="ideaTrack">Verilog RTL</span>
-          <h3 id="ideaTitle">—</h3>
-          <p class="muted small" id="ideaDesc">—</p>
-        </div>
-
-        <!-- Recent GitHub Activity -->
-        <div class="section-head">
-          <h2>Recent Activity</h2>
-          <a class="text-btn" id="ghProfileLink" href="https://github.com/Annuraj-Tech" target="_blank" rel="noopener">GitHub ↗</a>
-        </div>
-        <div class="card list-card" id="recentEventsList">
-          <p class="muted small empty-msg">Loading recent commits and pushes...</p>
+          </aside>
         </div>
       </section>
 
@@ -434,8 +452,13 @@
             <span class="metric-lbl">Applied</span>
           </div>
           <div class="metric">
-            <span class="metric-val" id="statInterview">0</span>
+            <span class="metric-val mob-only-val" id="statInterviewTotal">0</span>
+            <span class="metric-val desk-only-val" id="statInterview">0</span>
             <span class="metric-lbl">Interview</span>
+          </div>
+          <div class="metric desk-only-metric">
+            <span class="metric-val" id="statOffer">0</span>
+            <span class="metric-lbl">Offer</span>
           </div>
         </div>
 
@@ -557,8 +580,23 @@
       </section>
     </main>
 
-    <!-- 6-Tab Floating Bottom Navigation Dock -->
+    <!-- 6-Tab Floating Bottom Navigation Dock (transforms into fixed Left Sidebar >= 900px) -->
     <nav class="bottom-nav" aria-label="Primary navigation">
+      <div class="sidebar-head">
+        <div class="brand">
+          <img src="./icons/icon.svg" alt="" class="brand-icon" width="32" height="32" />
+          <div>
+            <span class="brand-name">SiliconPulse</span>
+            <span class="brand-sub" id="sidebarDateSub">Loading...</span>
+          </div>
+        </div>
+        <button class="live-status-pill sidebar-status syncing" id="sidebarStatusPill" type="button" title="Click to sync GitHub status">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="live-label" id="sidebarLiveLabel">Checking GitHub</span>
+        </button>
+      </div>
+
+      <div class="nav-links">
       <button class="nav-item active" data-tab="tab-today">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
@@ -606,6 +644,21 @@
         </svg>
         <span>Settings</span>
       </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-action-btn" id="sidebarThemeBtn" aria-label="Toggle theme">
+          <svg id="sidebarThemeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></svg>
+          <span id="sidebarThemeLabel">Theme</span>
+        </button>
+        <button type="button" class="sidebar-action-btn" id="sidebarRefreshBtn" aria-label="Sync GitHub status">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+          <span>Sync</span>
+        </button>
+      </div>
     </nav>
   </div>
 
