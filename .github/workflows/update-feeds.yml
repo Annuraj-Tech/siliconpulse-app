@@ -1,0 +1,38 @@
+name: Update Live Opportunities
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch, filter, deduplicate, and HTTP-200 verify opportunities
+        run: node scripts/fetch-opportunities.js
+
+      - name: Commit updated live-opportunities.json if changed
+        run: |
+          if git diff --quiet data/live-opportunities.json; then
+            echo "No changes to data/live-opportunities.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live-opportunities.json
+          git commit -m "chore: refresh verified live VLSI & embedded opportunities"
+          git push
