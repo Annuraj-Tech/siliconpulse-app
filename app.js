@@ -25,9 +25,22 @@ let state = {
   activeWindow: 'day',
   activeEventCat: 'All',
   activeStatus: 'All',
+  lastGhMode: 'syncing',
+  lastGhStreak: 0,
   deferredInstallPrompt: null,
   lastNotifiedKey: ''
 };
+
+// ---------------- Haptics (Micro-tactile feedback) ----------------
+function haptic(ms = 8) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // Ignore on browsers without vibration API
+  }
+}
 
 // ---------------- Helpers ----------------
 function loadJSON(key, fallback) {
@@ -76,8 +89,49 @@ function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.remove('hidden');
+  requestAnimationFrame(() => el.classList.add('show'));
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+  showToast._t = setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.classList.add('hidden'), 260);
+  }, 2400);
+}
+
+// ---------------- OriginOS 6 Live Status Pill ----------------
+function updateLivePill(mode, streak = state.lastGhStreak) {
+  const pill = document.getElementById('liveStatusPill');
+  const label = document.getElementById('livePillLabel');
+  const meta = document.getElementById('livePillMeta');
+  if (!pill || !label || !meta) return;
+
+  state.lastGhMode = mode;
+  state.lastGhStreak = streak;
+  pill.classList.remove('ok', 'warn', 'offline', 'syncing');
+
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const diffMin = Math.max(0, Math.floor((midnight - now) / 60000));
+  const h = Math.floor(diffMin / 60);
+  const m = diffMin % 60;
+
+  if (mode === 'ok') {
+    pill.classList.add('ok');
+    label.textContent = 'Streak Active';
+    meta.textContent = `${streak}d`;
+  } else if (mode === 'warn') {
+    pill.classList.add('warn');
+    label.textContent = 'Push Needed Before Midnight';
+    meta.textContent = `${h}h ${m}m`;
+  } else if (mode === 'offline') {
+    pill.classList.add('offline');
+    label.textContent = 'Offline Cached';
+    meta.textContent = streak > 0 ? `${streak}d` : '';
+  } else {
+    pill.classList.add('syncing');
+    label.textContent = 'Syncing GitHub';
+    meta.textContent = '';
+  }
 }
 
 // ---------------- Theme ----------------
@@ -104,6 +158,8 @@ function applyTheme(choice) {
 
 // ---------------- Navigation ----------------
 function switchTab(tabId) {
+  const current = document.querySelector('.tab-panel.active');
+  if (current && current.id !== tabId) haptic(8);
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === tabId));
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -125,6 +181,7 @@ function updateHeaderAndCountdown() {
   const h = Math.floor(diffMin / 60);
   const m = diffMin % 60;
   document.getElementById('ghCountdown').textContent = `${h}h ${m}m`;
+  if (state.lastGhMode === 'warn') updateLivePill('warn', state.lastGhStreak);
 
   document.getElementById('remJobTimeLabel').textContent = state.prefs.jobTime;
   document.getElementById('remPushTimeLabel').textContent = state.prefs.pushTime;
@@ -208,8 +265,15 @@ function renderGitHubData(user, stats, fromCache = false) {
   }
 
   document.getElementById('ghSyncNote').textContent = fromCache
-    ? 'Showing cached offline data. Pull/tap refresh when online.'
+    ? 'Showing cached offline data. Pull down or tap refresh when online.'
     : `Live sync OK · Streak based on recent public GitHub events (~90 days).`;
+
+  // Morph OriginOS Live Status Pill
+  if (fromCache) {
+    updateLivePill('offline', stats.streak);
+  } else {
+    updateLivePill(stats.pushedToday ? 'ok' : 'warn', stats.streak);
+  }
 
   const list = document.getElementById('recentEventsList');
   if (!stats.recent.length) {
@@ -230,6 +294,7 @@ function renderGitHubData(user, stats, fromCache = false) {
 async function fetchGitHub(forceToast = false) {
   const btn = document.getElementById('refreshBtn');
   btn.classList.add('spinning');
+  if (state.lastGhMode === 'syncing') updateLivePill('syncing', 0);
   const username = encodeURIComponent(state.prefs.username.trim() || 'Annuraj-Tech');
   try {
     const [uRes, eRes] = await Promise.all([
@@ -242,7 +307,7 @@ async function fetchGitHub(forceToast = false) {
     const stats = computePushStats(Array.isArray(events) ? events : []);
     localStorage.setItem(STORAGE_KEYS.ghCache, JSON.stringify({ user, stats, ts: Date.now() }));
     renderGitHubData(user, stats, false);
-    if (forceToast) showToast('GitHub status updated');
+    if (forceToast) showToast('GitHub status synced');
   } catch (err) {
     const cached = localStorage.getItem(STORAGE_KEYS.ghCache);
     if (cached) {
@@ -250,6 +315,7 @@ async function fetchGitHub(forceToast = false) {
       renderGitHubData(parsed.user, parsed.stats, true);
       if (forceToast) showToast('Offline — showing cached data');
     } else {
+      updateLivePill('offline', 0);
       document.getElementById('ghStatusPill').textContent = 'Offline';
       document.getElementById('ghHeadline').textContent = 'Could not reach GitHub';
       document.getElementById('ghSubtext').textContent = 'Check your connection or API rate limit and tap Refresh.';
@@ -365,36 +431,35 @@ function renderTracker() {
   }
 
   el.innerHTML = visible.map((r) => `
-    <div class="card tracker-card">
-      <div class="tracker-top">
-        <div>
-          <div class="tracker-title">${escapeHTML(r.title)}</div>
-          <div class="tracker-company">${escapeHTML(r.company)} · ${escapeHTML(r.platform)}</div>
+    <div class="swipe-wrap" data-role-wrap="${escapeHTML(r.id)}">
+      <div class="swipe-bg" aria-hidden="true">
+        <span class="swipe-bg-left">✓ Next Status</span>
+        <span class="swipe-bg-right">Delete ✕</span>
+      </div>
+      <div class="card tracker-card" data-role-card="${escapeHTML(r.id)}">
+        <div class="tracker-top">
+          <div>
+            <div class="tracker-title">${escapeHTML(r.title)}</div>
+            <div class="tracker-company">${escapeHTML(r.company)} · ${escapeHTML(r.platform)}</div>
+          </div>
+          <button class="status-btn ${escapeHTML(r.status)}" data-cycle="${escapeHTML(r.id)}" title="Tap or swipe right to advance">${escapeHTML(r.status)}</button>
         </div>
-        <button class="status-btn ${escapeHTML(r.status)}" data-cycle="${escapeHTML(r.id)}" title="Tap to change status">${escapeHTML(r.status)}</button>
-      </div>
-      <div class="tracker-meta">
-        <span>${escapeHTML(r.track)}</span>
-        ${r.deadline ? `<span>Due: ${escapeHTML(r.deadline)}</span>` : ''}
-      </div>
-      ${r.notes ? `<p class="tracker-notes">${escapeHTML(r.notes)}</p>` : ''}
-      <div class="tracker-actions">
-        ${r.url ? `<a class="text-btn" href="${escapeHTML(r.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
-        <button class="text-btn" data-edit="${escapeHTML(r.id)}">Edit</button>
-        <button class="text-btn danger" data-del="${escapeHTML(r.id)}">Delete</button>
+        <div class="tracker-meta">
+          <span>${escapeHTML(r.track)}</span>
+          ${r.deadline ? `<span>Due: ${escapeHTML(r.deadline)}</span>` : ''}
+        </div>
+        ${r.notes ? `<p class="tracker-notes">${escapeHTML(r.notes)}</p>` : ''}
+        <div class="tracker-actions">
+          ${r.url ? `<a class="text-btn" href="${escapeHTML(r.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
+          <button class="text-btn" data-edit="${escapeHTML(r.id)}">Edit</button>
+          <button class="text-btn danger" data-del="${escapeHTML(r.id)}">Delete</button>
+        </div>
       </div>
     </div>
   `).join('');
 
   el.querySelectorAll('[data-cycle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const role = state.roles.find((x) => x.id === btn.dataset.cycle);
-      if (!role) return;
-      role.status = STATUS_CYCLE[(STATUS_CYCLE.indexOf(role.status) + 1) % STATUS_CYCLE.length];
-      saveRoles();
-      renderTracker();
-      showToast(`Status → ${role.status}`);
-    });
+    btn.addEventListener('click', () => cycleRoleStatus(btn.dataset.cycle));
   });
 
   el.querySelectorAll('[data-edit]').forEach((btn) => {
@@ -402,13 +467,192 @@ function renderTracker() {
   });
 
   el.querySelectorAll('[data-del]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.roles = state.roles.filter((x) => x.id !== btn.dataset.del);
+    btn.addEventListener('click', () => removeRoleWithMotion(btn.dataset.del));
+  });
+
+  bindTrackerSwipeGestures(el);
+}
+
+function cycleRoleStatus(roleId) {
+  const role = state.roles.find((x) => x.id === roleId);
+  if (!role) return;
+  haptic(8);
+  role.status = STATUS_CYCLE[(STATUS_CYCLE.indexOf(role.status) + 1) % STATUS_CYCLE.length];
+  saveRoles();
+  renderTracker();
+  showToast(`Status → ${role.status}`);
+}
+
+function removeRoleWithMotion(roleId) {
+  haptic(8);
+  const wrap = document.querySelector(`[data-role-wrap="${CSS.escape(roleId)}"]`);
+  if (wrap) {
+    wrap.style.maxHeight = `${wrap.offsetHeight}px`;
+    requestAnimationFrame(() => wrap.classList.add('removing'));
+    setTimeout(() => {
+      state.roles = state.roles.filter((x) => x.id !== roleId);
       saveRoles();
       renderTracker();
       showToast('Removed from tracker');
-    });
+    }, 260);
+  } else {
+    state.roles = state.roles.filter((x) => x.id !== roleId);
+    saveRoles();
+    renderTracker();
+    showToast('Removed from tracker');
+  }
+}
+
+// ---------------- Horizontal Swipe Gestures (Tracker Cards) ----------------
+function bindTrackerSwipeGestures(container) {
+  const THRESHOLD = 84;
+  container.querySelectorAll('.swipe-wrap').forEach((wrap) => {
+    const roleId = wrap.dataset.roleWrap;
+    const card = wrap.querySelector('.tracker-card');
+    if (!card) return;
+
+    let startX = 0, startY = 0, dx = 0, active = false, lockedHorizontal = false, crossed = false;
+
+    card.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || e.target.closest('button, a')) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dx = 0;
+      active = true;
+      lockedHorizontal = false;
+      crossed = false;
+    }, { passive: true });
+
+    card.addEventListener('touchmove', (e) => {
+      if (!active) return;
+      const curX = e.touches[0].clientX;
+      const curY = e.touches[0].clientY;
+      const moveX = curX - startX;
+      const moveY = curY - startY;
+
+      if (!lockedHorizontal) {
+        if (Math.abs(moveY) > 10 && Math.abs(moveY) > Math.abs(moveX)) {
+          active = false;
+          return;
+        }
+        if (Math.abs(moveX) > 10 && Math.abs(moveX) > Math.abs(moveY)) {
+          lockedHorizontal = true;
+          card.classList.add('dragging');
+        } else {
+          return;
+        }
+      }
+
+      dx = Math.max(-140, Math.min(140, moveX * 0.92));
+      card.style.transform = `translate3d(${dx}px, 0, 0)`;
+      wrap.classList.toggle('show-right', dx > 20);
+      wrap.classList.toggle('show-left', dx < -20);
+
+      if (Math.abs(dx) >= THRESHOLD && !crossed) {
+        crossed = true;
+        haptic(8);
+      } else if (Math.abs(dx) < THRESHOLD && crossed) {
+        crossed = false;
+      }
+    }, { passive: true });
+
+    const finishSwipe = () => {
+      if (!active && !lockedHorizontal) return;
+      card.classList.remove('dragging');
+      if (dx >= THRESHOLD) {
+        card.style.transform = 'translate3d(0, 0, 0)';
+        wrap.classList.remove('show-right', 'show-left');
+        cycleRoleStatus(roleId);
+      } else if (dx <= -THRESHOLD) {
+        card.style.transform = 'translate3d(-110%, 0, 0)';
+        removeRoleWithMotion(roleId);
+      } else {
+        card.style.transform = 'translate3d(0, 0, 0)';
+        wrap.classList.remove('show-right', 'show-left');
+      }
+      active = false;
+      lockedHorizontal = false;
+      dx = 0;
+    };
+
+    card.addEventListener('touchend', finishSwipe, { passive: true });
+    card.addEventListener('touchcancel', finishSwipe, { passive: true });
   });
+}
+
+// ---------------- Pull-Down Manual GitHub Sync ----------------
+function initPullToSync() {
+  const indicator = document.getElementById('ptrIndicator');
+  const textEl = document.getElementById('ptrText');
+  if (!indicator || !textEl) return;
+
+  const THRESHOLD = 66;
+  let startY = 0, pulling = false, dist = 0, readyFired = false, syncing = false;
+
+  document.addEventListener('touchstart', (e) => {
+    if (syncing || window.scrollY > 0 || e.touches.length !== 1) return;
+    if (document.getElementById('roleModal').classList.contains('open')) return;
+    if (!document.getElementById('tab-today').classList.contains('active')) return;
+    startY = e.touches[0].clientY;
+    pulling = true;
+    dist = 0;
+    readyFired = false;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!pulling || syncing) return;
+    const raw = e.touches[0].clientY - startY;
+    if (raw <= 0 || window.scrollY > 0) {
+      indicator.classList.remove('visible', 'ready', 'dragging');
+      indicator.style.transform = '';
+      pulling = false;
+      return;
+    }
+    dist = Math.min(104, raw * 0.52);
+    indicator.classList.add('visible', 'dragging');
+    indicator.style.transform = `translate3d(-50%, ${dist - 36}px, 0) scale(${Math.min(1, 0.88 + dist / 400)})`;
+
+    if (dist >= THRESHOLD) {
+      indicator.classList.add('ready');
+      textEl.textContent = 'Release to sync';
+      if (!readyFired) {
+        readyFired = true;
+        haptic(8);
+      }
+    } else {
+      indicator.classList.remove('ready');
+      textEl.textContent = 'Pull to sync';
+      readyFired = false;
+    }
+  }, { passive: true });
+
+  const endPull = async () => {
+    if (!pulling || syncing) return;
+    pulling = false;
+    indicator.classList.remove('dragging');
+    if (dist >= THRESHOLD) {
+      syncing = true;
+      haptic(8);
+      indicator.classList.remove('ready');
+      indicator.classList.add('syncing', 'visible');
+      indicator.style.transform = 'translate3d(-50%, 10px, 0) scale(1)';
+      textEl.textContent = 'Syncing GitHub...';
+      await fetchGitHub(true);
+      setTimeout(() => {
+        indicator.classList.remove('visible', 'syncing');
+        indicator.style.transform = '';
+        textEl.textContent = 'Pull to sync';
+        syncing = false;
+      }, 360);
+    } else {
+      indicator.classList.remove('visible', 'ready');
+      indicator.style.transform = '';
+    }
+    dist = 0;
+  };
+
+  document.addEventListener('touchend', endPull, { passive: true });
+  document.addEventListener('touchcancel', endPull, { passive: true });
 }
 
 function openModal(role = null) {
@@ -422,11 +666,15 @@ function openModal(role = null) {
   document.getElementById('roleDeadline').value = role?.deadline || '';
   document.getElementById('roleUrl').value = role?.url || '';
   document.getElementById('roleNotes').value = role?.notes || '';
-  document.getElementById('roleModal').classList.remove('hidden');
+  const modal = document.getElementById('roleModal');
+  modal.classList.remove('hidden');
+  requestAnimationFrame(() => modal.classList.add('open'));
 }
 
 function closeModal() {
-  document.getElementById('roleModal').classList.add('hidden');
+  const modal = document.getElementById('roleModal');
+  modal.classList.remove('open');
+  setTimeout(() => modal.classList.add('hidden'), 320);
 }
 
 // ---------------- Daily Calendar Alarm (.ics) ----------------
@@ -562,14 +810,26 @@ async function init() {
     btn.addEventListener('click', () => switchTab(btn.dataset.goto));
   });
 
-  // Top bar actions
+  // Top bar actions & OriginOS Live Status Pill
+  document.getElementById('liveStatusPill')?.addEventListener('click', () => {
+    haptic(8);
+    fetchGitHub(true);
+  });
   document.getElementById('quickThemeBtn').addEventListener('click', () => {
+    haptic(8);
     const isDark = state.prefs.theme === 'dark' ||
       (state.prefs.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     applyTheme(isDark ? 'light' : 'dark');
   });
-  document.getElementById('refreshBtn').addEventListener('click', () => fetchGitHub(true));
-  document.getElementById('shuffleIdeaBtn').addEventListener('click', () => renderIdea(true));
+  document.getElementById('refreshBtn').addEventListener('click', () => {
+    haptic(8);
+    fetchGitHub(true);
+  });
+  document.getElementById('shuffleIdeaBtn').addEventListener('click', () => {
+    haptic(8);
+    renderIdea(true);
+  });
+  initPullToSync();
 
   // Filter chips
   document.querySelectorAll('#trackChips .chip').forEach((c) => {
