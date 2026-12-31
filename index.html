@@ -215,18 +215,54 @@
           </button>
         </div>
 
-        <div class="filter-bar">
-          <div class="chip-scroll" id="trackChips">
+        <!-- Unified Search, Filter & Sort Toolbar (Jobs) -->
+        <div class="sfs-toolbar" id="jobsToolbar">
+          <div class="search-bar">
+            <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="search" id="jobsSearchInput" placeholder="Search VLSI, Verilog, STM32, Qualcomm..." autocomplete="off" enterkeyhint="search" aria-label="Search internships" />
+            <button type="button" class="search-clear hidden" id="jobsSearchClear" aria-label="Clear internship search">✕</button>
+          </div>
+
+          <div class="chip-scroll" id="trackChips" aria-label="Internship domains">
             <button class="chip active" data-track="All">All</button>
             <button class="chip" data-track="VLSI / RTL">VLSI / RTL</button>
             <button class="chip" data-track="Embedded">Embedded</button>
             <button class="chip" data-track="FPGA">FPGA</button>
             <button class="chip" data-track="Analog / PCB">Analog / PCB</button>
           </div>
-          <div class="segmented" role="group" aria-label="Recency filter">
-            <button class="seg active" data-window="day">24h</button>
-            <button class="seg" data-window="week">7d</button>
+
+          <div class="sfs-row">
+            <div class="chip-scroll" id="jobRegionChips" aria-label="Location and region">
+              <button class="chip mini active" data-job-region="All">All Regions</button>
+              <button class="chip mini" data-job-region="India">India</button>
+              <button class="chip mini" data-job-region="Remote">Remote</button>
+              <button class="chip mini" data-job-region="Global">Global</button>
+            </div>
+            <label class="sort-pill" aria-label="Sort internships">
+              <select id="jobsSortSelect">
+                <option value="relevance">Relevance</option>
+                <option value="deadline">Deadline: Soonest</option>
+                <option value="newest">Newest Added</option>
+                <option value="alpha">A → Z</option>
+              </select>
+            </label>
           </div>
+
+          <div class="sfs-meta-row">
+            <div class="segmented" role="group" aria-label="Recency filter">
+              <button class="seg active" data-window="day">24h</button>
+              <button class="seg" data-window="week">7d</button>
+            </div>
+            <span class="mono micro muted" id="jobsResultCount">—</span>
+          </div>
+        </div>
+
+        <div class="card empty-filter-card hidden" id="jobsEmptyState">
+          <p class="empty-filter-title">No matching internships found</p>
+          <p class="muted small">Try broadening your search keywords or resetting the active filters.</p>
+          <button type="button" class="btn primary small" id="resetJobsFiltersBtn">Reset Filters</button>
         </div>
 
         <div class="info-note">
@@ -263,13 +299,55 @@
           <span class="pill ok micro-pill head-pill" id="hackCountBadge">Syncing...</span>
         </div>
 
-        <div class="chip-scroll" id="hackChips" style="margin-bottom:12px;">
-          <button class="chip active" data-hack-cat="All">All</button>
-          <button class="chip" data-hack-cat="VLSI">VLSI</button>
-          <button class="chip" data-hack-cat="Embedded">Embedded</button>
-          <button class="chip" data-hack-cat="FPGA">FPGA</button>
-          <button class="chip" data-hack-cat="Hardware">Hardware</button>
-          <button class="chip" data-hack-cat="Open">Open</button>
+        <!-- Unified Search, Filter & Sort Toolbar (Hackathons) -->
+        <div class="sfs-toolbar" id="hacksToolbar">
+          <div class="search-bar">
+            <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="search" id="hackSearchInput" placeholder="Search ChipCraft, FPGA, IoT, Devfolio..." autocomplete="off" enterkeyhint="search" aria-label="Search hackathons" />
+            <button type="button" class="search-clear hidden" id="hackSearchClear" aria-label="Clear hackathon search">✕</button>
+          </div>
+
+          <div class="chip-scroll" id="hackChips" aria-label="Hackathon themes">
+            <button class="chip active" data-hack-cat="All">All</button>
+            <button class="chip" data-hack-cat="Hardware / VLSI">Hardware / VLSI</button>
+            <button class="chip" data-hack-cat="Embedded / IoT">Embedded / IoT</button>
+            <button class="chip" data-hack-cat="AI + Hardware">AI + Hardware</button>
+            <button class="chip" data-hack-cat="Open Innovation">Open Innovation</button>
+          </div>
+
+          <div class="sfs-row">
+            <div class="chip-scroll" id="hackModeChips" aria-label="Hackathon mode">
+              <button class="chip mini active" data-hack-mode="All">All Modes</button>
+              <button class="chip mini" data-hack-mode="online">Online</button>
+              <button class="chip mini" data-hack-mode="in-person">In-Person / India</button>
+              <button class="chip mini" data-hack-mode="hybrid">Hybrid</button>
+            </div>
+            <label class="sort-pill" aria-label="Sort hackathons">
+              <select id="hackSortSelect">
+                <option value="relevance">Relevance</option>
+                <option value="deadline">Deadline: Soonest</option>
+                <option value="newest">Newest Added</option>
+                <option value="alpha">A → Z</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="sfs-meta-row">
+            <div class="chip-scroll" id="hackStatusChips" aria-label="Hackathon status">
+              <button class="chip mini active" data-hack-status="All">All Status</button>
+              <button class="chip mini" data-hack-status="open">Open Now</button>
+              <button class="chip mini" data-hack-status="closing">Closing Soon</button>
+            </div>
+            <span class="mono micro muted" id="hackResultCount">—</span>
+          </div>
+        </div>
+
+        <div class="card empty-filter-card hidden" id="hackEmptyState">
+          <p class="empty-filter-title">No matching hackathons found</p>
+          <p class="muted small">Try clearing your search or resetting the theme, mode, and status filters.</p>
+          <button type="button" class="btn primary small" id="resetHackFiltersBtn">Reset Filters</button>
         </div>
 
         <div class="info-note">
