@@ -1,0 +1,142 @@
+{
+  "platforms": [
+    {
+      "id": "linkedin-vlsi",
+      "name": "LinkedIn Jobs",
+      "track": "VLSI / RTL",
+      "subtitle": "VLSI, RTL, SystemVerilog & Verification internships",
+      "badge": "LinkedIn",
+      "urlDay": "https://www.linkedin.com/jobs/search/?keywords=VLSI%20OR%20RTL%20OR%20Verilog%20intern&location=India&f_E=1&f_TPR=r86400",
+      "urlWeek": "https://www.linkedin.com/jobs/search/?keywords=VLSI%20OR%20RTL%20OR%20Verilog%20intern&location=India&f_E=1&f_TPR=r604800"
+    },
+    {
+      "id": "linkedin-embedded",
+      "name": "LinkedIn Jobs",
+      "track": "Embedded",
+      "subtitle": "Embedded Systems, Firmware, ESP32 & ARM internships",
+      "badge": "LinkedIn",
+      "urlDay": "https://www.linkedin.com/jobs/search/?keywords=Embedded%20Systems%20OR%20Firmware%20intern&location=India&f_E=1&f_TPR=r86400",
+      "urlWeek": "https://www.linkedin.com/jobs/search/?keywords=Embedded%20Systems%20OR%20Firmware%20intern&location=India&f_E=1&f_TPR=r604800"
+    },
+    {
+      "id": "linkedin-fpga",
+      "name": "LinkedIn Jobs",
+      "track": "FPGA",
+      "subtitle": "FPGA, Vivado, HLS & Hardware Acceleration roles",
+      "badge": "LinkedIn",
+      "urlDay": "https://www.linkedin.com/jobs/search/?keywords=FPGA%20OR%20Vivado%20intern&location=India&f_E=1&f_TPR=r86400",
+      "urlWeek": "https://www.linkedin.com/jobs/search/?keywords=FPGA%20OR%20Vivado%20intern&location=India&f_E=1&f_TPR=r604800"
+    },
+    {
+      "id": "linkedin-analog",
+      "name": "LinkedIn Jobs",
+      "track": "Analog / PCB",
+      "subtitle": "Analog IC, Mixed-Signal, SPICE & PCB Design interns",
+      "badge": "LinkedIn",
+      "urlDay": "https://www.linkedin.com/jobs/search/?keywords=Analog%20OR%20PCB%20OR%20Hardware%20intern&location=India&f_E=1&f_TPR=r86400",
+      "urlWeek": "https://www.linkedin.com/jobs/search/?keywords=Analog%20OR%20PCB%20OR%20Hardware%20intern&location=India&f_E=1&f_TPR=r604800"
+    },
+    {
+      "id": "unstop-vlsi",
+      "name": "Unstop",
+      "track": "VLSI / RTL",
+      "subtitle": "VLSI design internships, challenges & hiring events",
+      "badge": "Unstop",
+      "urlDay": "https://unstop.com/internships?searchTerm=VLSI",
+      "urlWeek": "https://unstop.com/internships?searchTerm=VLSI"
+    },
+    {
+      "id": "unstop-embedded",
+      "name": "Unstop",
+      "track": "Embedded",
+      "subtitle": "Embedded Systems, IoT & electronics internships",
+      "badge": "Unstop",
+      "urlDay": "https://unstop.com/internships?searchTerm=Embedded%20Systems",
+      "urlWeek": "https://unstop.com/internships?searchTerm=Embedded%20Systems"
+    },
+    {
+      "id": "unstop-fpga",
+      "name": "Unstop",
+      "track": "FPGA",
+      "subtitle": "FPGA, Verilog & digital design opportunities",
+      "badge": "Unstop",
+      "urlDay": "https://unstop.com/internships?searchTerm=Verilog%20FPGA",
+      "urlWeek": "https://unstop.com/internships?searchTerm=Verilog%20FPGA"
+    },
+    {
+      "id": "internshala-vlsi",
+      "name": "Internshala",
+      "track": "VLSI / RTL",
+      "subtitle": "VLSI & electronics hardware internships across India",
+      "badge": "Internshala",
+      "urlDay": "https://internshala.com/internships/keywords-vlsi/",
+      "urlWeek": "https://internshala.com/internships/keywords-vlsi/"
+    },
+    {
+      "id": "internshala-embedded",
+      "name": "Internshala",
+      "track": "Embedded",
+      "subtitle": "Embedded Systems, IoT, Arduino & PCB internships",
+      "badge": "Internshala",
+      "urlDay": "https://internshala.com/internships/embedded-systems-internship/",
+      "urlWeek": "https://internshala.com/internships/embedded-systems-internship/"
+    },
+    {
+      "id": "naukri-ece",
+      "name": "Naukri",
+      "track": "VLSI / RTL",
+      "subtitle": "VLSI & Semiconductor intern listings in India",
+      "badge": "Naukri",
+      "urlDay": "https://www.naukri.com/vlsi-internship-jobs",
+      "urlWeek": "https://www.naukri.com/vlsi-internship-jobs"
+    },
+    {
+      "id": "indeed-embedded",
+      "name": "Indeed India",
+      "track": "Embedded",
+      "subtitle": "Embedded & firmware intern openings (freshly posted)",
+      "badge": "Indeed",
+      "urlDay": "https://in.indeed.com/jobs?q=embedded+systems+intern&fromage=1",
+      "urlWeek": "https://in.indeed.com/jobs?q=embedded+systems+intern&fromage=7"
+    },
+    {
+      "id": "wellfound-hw",
+      "name": "Wellfound",
+      "track": "Analog / PCB",
+      "subtitle": "Deep-tech & hardware startup engineering roles",
+      "badge": "Wellfound",
+      "urlDay": "https://wellfound.com/jobs?role=hardware-engineer",
+      "urlWeek": "https://wellfound.com/jobs?role=hardware-engineer"
+    }
+  ],
+  "portals": [
+    { "name": "Texas Instruments", "focus": "Analog • Embedded • Digital", "url": "https://careers.ti.com/students-and-graduates/" },
+    { "name": "Qualcomm", "focus": "SoC • RTL • Firmware", "url": "https://www.qualcomm.com/company/careers/students" },
+    { "name": "Intel", "focus": "VLSI • FPGA • Silicon Validation", "url": "https://www.intel.com/content/www/us/en/jobs/student-programs.html" },
+    { "name": "AMD", "focus": "RTL • DV • Adaptive FPGA", "url": "https://careers.amd.com/students" },
+    { "name": "NXP Semiconductors", "focus": "Automotive MCU • Analog • RF", "url": "https://www.nxp.com/company/about-nxp/careers/university-and-internships:UNIVERSITY" },
+    { "name": "STMicroelectronics", "focus": "STM32 • Mixed-Signal • MEMS", "url": "https://careers.st.com/" },
+    { "name": "Infineon", "focus": "Power • Embedded • Sensors", "url": "https://www.infineon.com/cms/en/careers/students/" },
+    { "name": "Analog Devices", "focus": "Analog IC • Mixed-Signal • DSP", "url": "https://careers.analog.com/" },
+    { "name": "MediaTek", "focus": "ASIC • DV • Embedded", "url": "https://careers.mediatek.com/" },
+    { "name": "Micron", "focus": "Memory Design • Verification", "url": "https://www.micron.com/careers/students-and-graduates" },
+    { "name": "Synopsys", "focus": "EDA • IP • Verification", "url": "https://www.synopsys.com/careers/students.html" },
+    { "name": "Cadence", "focus": "EDA • Custom IC • Digital", "url": "https://www.cadence.com/en_US/home/company/careers/students.html" }
+  ],
+  "ideas": [
+    { "track": "Verilog RTL", "title": "Synchronous FIFO with Full/Empty Flags", "desc": "Parameterized depth/width FIFO with pointer wrap-around check and self-checking testbench." },
+    { "track": "Verilog RTL", "title": "SPI Master Controller (Mode 0)", "desc": "Configurable clock divider, CS control, 8-bit shift register, and loopback verification." },
+    { "track": "Verilog RTL", "title": "Carry-Lookahead 4-bit Adder", "desc": "Compare critical-path logic depth vs ripple-carry adder in Verilog + GTKWave." },
+    { "track": "FPGA / HLS", "title": "FIR Filter Streaming Core", "desc": "Pipelined fixed-point FIR filter with AXI4-Stream interface and Python golden reference." },
+    { "track": "Verilog-A", "title": "CMOS Inverter Delay & Power Testbench", "desc": "Pair your sEKV nMOS and pMOS models in Ngspice to sweep VTC and propagation delay." },
+    { "track": "Verilog-A", "title": "Current Mirror Mismatch Sweep", "desc": "Simulate output impedance and matching across L and temperature using OpenVAF." },
+    { "track": "Embedded", "title": "Hardware Timer PWM Dimmer", "desc": "Direct ATmega328P Timer1 register configuration without analogWrite() overhead." },
+    { "track": "Embedded", "title": "ESP32 Ring-Buffer UART Logger", "desc": "Non-blocking ISR-fed ring buffer with CRC-8 frame validation." },
+    { "track": "PCB Design", "title": "USB-C 5V to 3.3V Breadboard Supply", "desc": "Compact 2-layer OrCAD X power module with ESD protection, reverse polarity guard, and LED." },
+    { "track": "Verification", "title": "Gray Code Counter & Assertions", "desc": "Verify single-bit transition property on every clock edge with automated testbench checks." },
+    { "track": "Verilog RTL", "title": "Debounce Filter for Mechanical Buttons", "desc": "Shift-register + counter synchronizer eliminating contact bounce at 50 MHz." },
+    { "track": "Digital Design", "title": "PWM Servo Driver (50 Hz)", "desc": "20 ms period generator with 1–2 ms adjustable duty cycle for FPGA control demos." },
+    { "track": "Mixed-Signal", "title": "Digital Delta-Sigma Modulator (1st Order)", "desc": "Simulate noise shaping spectrum in Python and implement the accumulator in Verilog." },
+    { "track": "Embedded", "title": "I2C Bus Scanner Utility", "desc": "Probe 7-bit addresses on ESP32 and print connected sensor types cleanly over UART." }
+  ]
+}
