@@ -20,9 +20,10 @@ const STATUS_CYCLE = ['Saved', 'Applied', 'Interview', 'Offer'];
 let state = {
   prefs: loadJSON(STORAGE_KEYS.prefs, DEFAULT_PREFS),
   roles: loadJSON(STORAGE_KEYS.roles, []),
-  feeds: { platforms: [], portals: [], ideas: [] },
+  feeds: { platforms: [], portals: [], eventFeeds: [], flagshipEvents: [], ideas: [] },
   activeTrack: 'All',
   activeWindow: 'day',
+  activeEventCat: 'All',
   activeStatus: 'All',
   deferredInstallPrompt: null,
   lastNotifiedKey: ''
@@ -311,6 +312,42 @@ function renderFeeds() {
   `).join('');
 }
 
+// ---------------- Hackathons, Workshops & Events ----------------
+function renderEvents() {
+  const list = document.getElementById('eventFeedsList');
+  if (!list) return;
+  const eventFeeds = state.feeds.eventFeeds || [];
+  const filtered = eventFeeds.filter(
+    (e) => state.activeEventCat === 'All' || e.category === state.activeEventCat
+  );
+  list.innerHTML = filtered.map((e) => `
+    <a class="card feed-card" href="${escapeHTML(e.url)}" target="_blank" rel="noopener">
+      <div class="feed-top">
+        <span class="feed-badge">${escapeHTML(e.badge)}</span>
+        <span class="feed-track">${escapeHTML(e.category)} · ${escapeHTML(e.type)} ↗</span>
+      </div>
+      <h3>${escapeHTML(e.name)}</h3>
+      <p class="muted small">${escapeHTML(e.subtitle)}</p>
+    </a>
+  `).join('');
+
+  const flagship = document.getElementById('flagshipEventsList');
+  const flagshipItems = (state.feeds.flagshipEvents || []).filter(
+    (f) => state.activeEventCat === 'All' || f.category === state.activeEventCat
+  );
+  flagship.innerHTML = flagshipItems.length
+    ? flagshipItems.map((f) => `
+      <a class="list-item" href="${escapeHTML(f.url)}" target="_blank" rel="noopener">
+        <div class="list-item-main">
+          <strong>${escapeHTML(f.name)}</strong>
+          <span>${escapeHTML(f.focus)}</span>
+        </div>
+        <span class="chevron">↗</span>
+      </a>
+    `).join('')
+    : '<p class="muted small empty-msg">No flagship entries in this filter — tap All to view every program.</p>';
+}
+
 // ---------------- Tracker CRUD ----------------
 function renderTracker() {
   const counts = { Saved: 0, Applied: 0, Interview: 0, Offer: 0 };
@@ -509,6 +546,7 @@ async function init() {
     state.feeds = await res.json();
     renderIdea(false);
     renderFeeds();
+    renderEvents();
   } catch {
     showToast('Could not load feeds.json');
   }
@@ -548,6 +586,27 @@ async function init() {
       s.classList.add('active');
       state.activeWindow = s.dataset.window;
       renderFeeds();
+    });
+  });
+  document.querySelectorAll('#eventChips .chip').forEach((c) => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('#eventChips .chip').forEach((x) => x.classList.remove('active'));
+      c.classList.add('active');
+      state.activeEventCat = c.dataset.eventCat;
+      renderEvents();
+    });
+  });
+  document.getElementById('openAddFromEvents')?.addEventListener('click', () => {
+    openModal({
+      id: '',
+      title: '',
+      company: '',
+      platform: 'Unstop',
+      track: 'Hackathon',
+      status: 'Saved',
+      deadline: '',
+      url: '',
+      notes: ''
     });
   });
   document.querySelectorAll('#statusChips .chip').forEach((c) => {
