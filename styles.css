@@ -831,3 +831,60 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
+
+/* ==================== 28-Day SVG Activity Heatmap ==================== */
+.heatmap-card { padding: 14px 14px 11px; }
+.heatmap-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.hm-bar {
+  cursor: pointer;
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) var(--spring);
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+.hm-bar:active { opacity: 0.72; transform: scaleY(0.92); }
+.hm-l0 { fill: var(--surface-alt); }
+.hm-l1 { fill: rgba(56, 189, 248, 0.36); }
+.hm-l2 { fill: rgba(56, 189, 248, 0.65); }
+.hm-l3 { fill: var(--accent); }
+.hm-l4 { fill: var(--ok); }
+.hm-today-ring {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.2;
+  stroke-opacity: 0.65;
+}
+.heatmap-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.heatmap-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.hm-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.hm-swatch.l0 { background: var(--surface-alt); }
+.hm-swatch.l1 { background: rgba(56, 189, 248, 0.36); }
+.hm-swatch.l2 { background: rgba(56, 189, 248, 0.65); }
+.hm-swatch.l3 { background: var(--accent); }
+.hm-swatch.l4 { background: var(--ok); }
+
+/* PAT Token Row */
+.token-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.token-row input { flex: 1; min-width: 0; }
