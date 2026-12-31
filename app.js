@@ -35,10 +35,11 @@ const STATUS_CYCLE = ['Saved', 'Applied', 'Interview', 'Offer'];
 let state = {
   prefs: loadJSON(STORAGE_KEYS.prefs, DEFAULT_PREFS),
   roles: loadJSON(STORAGE_KEYS.roles, []),
-  feeds: { platforms: [], portals: [], eventFeeds: [], flagshipEvents: [], ideas: [] },
+  feeds: { platforms: [], portals: [], hackathonFeeds: [], flagshipHackathons: [], eventFeeds: [], flagshipEvents: [], ideas: [] },
   live: { updatedAt: null, internships: [], events: [] },
   activeTrack: 'All',
   activeWindow: 'day',
+  activeHackCat: 'All',
   activeEventCat: 'All',
   activeStatus: 'All',
   lastGhMode: 'syncing',
@@ -613,40 +614,126 @@ function renderFeeds() {
   `).join('');
 }
 
-// ---------------- Hackathons, Workshops & Events ----------------
+// ---------------- Classification Helpers (Hackathons vs Events) ----------------
+function isHackathonItem(item) {
+  if (!item) return false;
+  const cat = String(item.category || '').toLowerCase();
+  const platform = String(item.platform || '').toLowerCase();
+  const title = String(item.title || '').toLowerCase();
+  const blob = `${title} ${String(item.summary || '').toLowerCase()} ${String(item.url || '').toLowerCase()}`;
+
+  // Dedicated hackathon platforms
+  if (['devpost', 'devfolio', 'mlh', 'hackerearth', 'kaggle'].includes(platform)) return true;
+  if (cat === 'hackathons' || cat === 'hackathon') return true;
+
+  // Explicit pure workshop/webinar/conference/symposium without hackathon terms
+  const isPureLearning = /\b(workshop|webinar|bootcamp|tutorial|seminar|symposium|conference|summit|expo)\b/.test(title);
+  const hasHackKeyword = /\b(hackathon|hack|chipathon|buildathon|designathon|ideathon|contest|competition|challenge|tapeout|ctf)\b/.test(blob);
+  if (hasHackKeyword && !isPureLearning) return true;
+  if (/\b(hackathon|chipathon|buildathon|designathon|ideathon)\b/.test(title)) return true;
+  return false;
+}
+
+function matchHackCategory(item, filter) {
+  if (filter === 'All') return true;
+  const blob = `${item.title || ''} ${item.summary || ''} ${item.focus || ''} ${item.subtitle || ''} ${item.category || ''} ${item.platform || ''}`.toLowerCase();
+  if (filter === 'VLSI') return /\b(vlsi|rtl|verilog|systemverilog|asic|soc|chip|silicon|tapeout|eda|semiconductor)\b/.test(blob);
+  if (filter === 'Embedded') return /\b(embedded|firmware|iot|mcu|stm32|esp32|arduino|rtos|robotics|sensor)\b/.test(blob);
+  if (filter === 'FPGA') return /\b(fpga|vivado|zynq|hls|risc[- ]?v|verilog)\b/.test(blob);
+  if (filter === 'Hardware') return /\b(hardware|pcb|analog|circuit|electronics|robotics|iot|chip|silicon|embedded|fpga|vlsi|arduino|esp32)\b/.test(blob);
+  if (filter === 'Open') {
+    const cat = String(item.category || '').toLowerCase();
+    const plat = String(item.platform || '').toLowerCase();
+    return cat === 'open' || cat === 'hackathons' || ['devfolio', 'devpost', 'mlh'].includes(plat);
+  }
+  return true;
+}
+
+function matchEventCategory(item, filter) {
+  if (filter === 'All') return true;
+  const cat = String(item.category || '').toLowerCase();
+  const blob = `${item.title || ''} ${item.summary || ''} ${item.focus || ''} ${item.subtitle || ''} ${item.type || ''}`.toLowerCase();
+  if (cat === filter.toLowerCase()) return true;
+  if (filter === 'VLSI') return /\b(vlsi|rtl|verilog|systemverilog|asic|soc|chip|silicon|tapeout|eda|semiconductor|risc[- ]?v)\b/.test(blob);
+  if (filter === 'Embedded') return /\b(embedded|firmware|iot|mcu|stm32|esp32|arduino|rtos|pcb|microcontroller|fpga)\b/.test(blob);
+  if (filter === 'Workshops') return /\b(workshop|bootcamp|training|tutorial|hands[- ]?on|lab)\b/.test(blob);
+  if (filter === 'Conferences') return /\b(conference|symposium|summit|vlsid|dac|iccad|expo|colloquium)\b/.test(blob);
+  if (filter === 'Webinars') return /\b(webinar|seminar|talk|session|webcast|meetup)\b/.test(blob);
+  return false;
+}
+
+// ---------------- Dedicated Hackathons Tab ----------------
+function renderHackathons() {
+  const list = document.getElementById('hackathonFeedsList');
+  if (list) {
+    const feeds = state.feeds.hackathonFeeds || [];
+    const filtered = feeds.filter((h) => matchHackCategory(h, state.activeHackCat));
+    list.innerHTML = filtered.length
+      ? filtered.map((h) => `
+        <a class="card feed-card" href="${escapeHTML(h.url)}" target="_blank" rel="noopener">
+          <div class="feed-top">
+            <span class="feed-badge">${escapeHTML(h.badge)}</span>
+            <span class="feed-track">${escapeHTML(h.category)} · ${escapeHTML(h.type)} ↗</span>
+          </div>
+          <h3>${escapeHTML(h.name)}</h3>
+          <p class="muted small">${escapeHTML(h.subtitle)}</p>
+        </a>
+      `).join('')
+      : '<div class="card"><p class="muted small empty-msg">No hackathon platforms in this filter — tap All to view every platform.</p></div>';
+  }
+
+  const flagship = document.getElementById('flagshipHackathonsList');
+  if (flagship) {
+    const items = (state.feeds.flagshipHackathons || []).filter((f) => matchHackCategory(f, state.activeHackCat));
+    flagship.innerHTML = items.length
+      ? items.map((f) => `
+        <a class="list-item" href="${escapeHTML(f.url)}" target="_blank" rel="noopener">
+          <div class="list-item-main">
+            <strong>${escapeHTML(f.name)}</strong>
+            <span>${escapeHTML(f.focus)}</span>
+          </div>
+          <span class="chevron">↗</span>
+        </a>
+      `).join('')
+      : '<p class="muted small empty-msg">No flagship hackathons in this filter — tap All to view every program.</p>';
+  }
+}
+
+// ---------------- Refocused Events, Workshops & Conferences Tab ----------------
 function renderEvents() {
   const list = document.getElementById('eventFeedsList');
-  if (!list) return;
-  const eventFeeds = state.feeds.eventFeeds || [];
-  const filtered = eventFeeds.filter(
-    (e) => state.activeEventCat === 'All' || e.category === state.activeEventCat
-  );
-  list.innerHTML = filtered.map((e) => `
-    <a class="card feed-card" href="${escapeHTML(e.url)}" target="_blank" rel="noopener">
-      <div class="feed-top">
-        <span class="feed-badge">${escapeHTML(e.badge)}</span>
-        <span class="feed-track">${escapeHTML(e.category)} · ${escapeHTML(e.type)} ↗</span>
-      </div>
-      <h3>${escapeHTML(e.name)}</h3>
-      <p class="muted small">${escapeHTML(e.subtitle)}</p>
-    </a>
-  `).join('');
+  if (list) {
+    const eventFeeds = state.feeds.eventFeeds || [];
+    const filtered = eventFeeds.filter((e) => matchEventCategory(e, state.activeEventCat));
+    list.innerHTML = filtered.length
+      ? filtered.map((e) => `
+        <a class="card feed-card" href="${escapeHTML(e.url)}" target="_blank" rel="noopener">
+          <div class="feed-top">
+            <span class="feed-badge">${escapeHTML(e.badge)}</span>
+            <span class="feed-track">${escapeHTML(e.category)} · ${escapeHTML(e.type)} ↗</span>
+          </div>
+          <h3>${escapeHTML(e.name)}</h3>
+          <p class="muted small">${escapeHTML(e.subtitle)}</p>
+        </a>
+      `).join('')
+      : '<div class="card"><p class="muted small empty-msg">No event platforms in this filter — tap All to view every platform.</p></div>';
+  }
 
   const flagship = document.getElementById('flagshipEventsList');
-  const flagshipItems = (state.feeds.flagshipEvents || []).filter(
-    (f) => state.activeEventCat === 'All' || f.category === state.activeEventCat
-  );
-  flagship.innerHTML = flagshipItems.length
-    ? flagshipItems.map((f) => `
-      <a class="list-item" href="${escapeHTML(f.url)}" target="_blank" rel="noopener">
-        <div class="list-item-main">
-          <strong>${escapeHTML(f.name)}</strong>
-          <span>${escapeHTML(f.focus)}</span>
-        </div>
-        <span class="chevron">↗</span>
-      </a>
-    `).join('')
-    : '<p class="muted small empty-msg">No flagship entries in this filter — tap All to view every program.</p>';
+  if (flagship) {
+    const flagshipItems = (state.feeds.flagshipEvents || []).filter((f) => matchEventCategory(f, state.activeEventCat));
+    flagship.innerHTML = flagshipItems.length
+      ? flagshipItems.map((f) => `
+        <a class="list-item" href="${escapeHTML(f.url)}" target="_blank" rel="noopener">
+          <div class="list-item-main">
+            <strong>${escapeHTML(f.name)}</strong>
+            <span>${escapeHTML(f.focus)}</span>
+          </div>
+          <span class="chevron">↗</span>
+        </a>
+      `).join('')
+      : '<p class="muted small empty-msg">No flagship conferences in this filter — tap All to view every program.</p>';
+  }
 }
 
 // ---------------- Verified Live Opportunities (GitHub Actions JSON) ----------------
@@ -697,7 +784,11 @@ function bindLiveTrackButtons(container, items, kind) {
         title: item.title,
         company: item.org || item.platform,
         platform: item.platform === 'GitHub Repo' ? 'Career Portal' : item.platform,
-        track: kind === 'internship' ? (item.track || 'VLSI / RTL') : (item.category === 'Workshops' ? 'Workshop' : 'Hackathon'),
+        track: kind === 'internship'
+          ? (item.track || 'VLSI / RTL')
+          : kind === 'hackathon'
+            ? 'Hackathon'
+            : (isHackathonItem(item) ? 'Hackathon' : 'Workshop'),
         status: 'Saved',
         deadline: /^\d{4}-\d{2}-\d{2}$/.test(item.deadline || '') ? item.deadline : '',
         url: item.url,
@@ -732,14 +823,44 @@ function renderLiveInternships() {
   bindLiveTrackButtons(list, filtered, 'internship');
 }
 
+function renderLiveHackathons() {
+  const list = document.getElementById('liveHackathonsList');
+  const pill = document.getElementById('liveHackSyncPill');
+  const badge = document.getElementById('hackCountBadge');
+  if (!list || !pill) return;
+
+  const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
+  const all = (Array.isArray(state.live.events) ? state.live.events : []).filter(isHackathonItem);
+  const filtered = all.filter((item) => matchHackCategory(item, state.activeHackCat));
+
+  if (badge) {
+    badge.textContent = all.length ? `${all.length} Active` : '0 Active';
+    badge.className = 'pill micro-pill head-pill ' + (all.length ? 'ok' : '');
+  }
+  pill.textContent = all.length ? `${filtered.length} Live · ${updatedLabel}` : updatedLabel;
+  pill.className = 'pill micro-pill ' + (all.length ? 'ok' : '');
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="card"><p class="muted small empty-msg">${
+      all.length
+        ? 'No verified live hackathons match this filter — tap All or browse the platforms below.'
+        : 'GitHub Actions refreshes verified HTTP-200 hackathons every 12 hours. Use the platforms below anytime.'
+    }</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((item, idx) => buildLiveCardHTML(item, idx, 'hackathon')).join('');
+  bindLiveTrackButtons(list, filtered, 'hackathon');
+}
+
 function renderLiveEvents() {
   const list = document.getElementById('liveEventsList');
   const pill = document.getElementById('liveEventsSyncPill');
   if (!list || !pill) return;
 
   const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
-  const all = Array.isArray(state.live.events) ? state.live.events : [];
-  const filtered = all.filter((item) => state.activeEventCat === 'All' || item.category === state.activeEventCat);
+  const all = (Array.isArray(state.live.events) ? state.live.events : []).filter((item) => !isHackathonItem(item));
+  const filtered = all.filter((item) => matchEventCategory(item, state.activeEventCat));
 
   pill.textContent = all.length ? `${filtered.length} Live · ${updatedLabel}` : updatedLabel;
   pill.className = 'pill micro-pill ' + (all.length ? 'ok' : '');
@@ -747,8 +868,8 @@ function renderLiveEvents() {
   if (!filtered.length) {
     list.innerHTML = `<div class="card"><p class="muted small empty-msg">${
       all.length
-        ? 'No verified live events match this category right now — tap All or explore the platforms below.'
-        : 'GitHub Actions refreshes verified HTTP-200 hackathons & events every 12 hours. Use the live event feeds below anytime.'
+        ? 'No verified live workshops or events match this filter — tap All or explore the platforms below.'
+        : 'GitHub Actions refreshes verified HTTP-200 workshops & events every 12 hours. Use the platforms below anytime.'
     }</p></div>`;
     return;
   }
@@ -771,6 +892,7 @@ async function fetchLiveOpportunities() {
     // Keep default empty state; static portal feeds remain available
   }
   renderLiveInternships();
+  renderLiveHackathons();
   renderLiveEvents();
 }
 
@@ -1533,6 +1655,7 @@ async function init() {
     state.feeds = await res.json();
     renderIdea(false);
     renderFeeds();
+    renderHackathons();
     renderEvents();
   } catch {
     showToast('Could not load feeds.json');
@@ -1590,6 +1713,28 @@ async function init() {
       renderFeeds();
     });
   });
+  document.querySelectorAll('#hackChips .chip').forEach((c) => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('#hackChips .chip').forEach((x) => x.classList.remove('active'));
+      c.classList.add('active');
+      state.activeHackCat = c.dataset.hackCat;
+      renderHackathons();
+      renderLiveHackathons();
+    });
+  });
+  document.getElementById('openAddFromHacks')?.addEventListener('click', () => {
+    openModal({
+      id: '',
+      title: '',
+      company: '',
+      platform: 'Devfolio',
+      track: 'Hackathon',
+      status: 'Saved',
+      deadline: '',
+      url: '',
+      notes: ''
+    });
+  });
   document.querySelectorAll('#eventChips .chip').forEach((c) => {
     c.addEventListener('click', () => {
       document.querySelectorAll('#eventChips .chip').forEach((x) => x.classList.remove('active'));
@@ -1605,7 +1750,7 @@ async function init() {
       title: '',
       company: '',
       platform: 'Unstop',
-      track: 'Hackathon',
+      track: 'Workshop',
       status: 'Saved',
       deadline: '',
       url: '',
