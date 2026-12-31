@@ -1062,13 +1062,19 @@ function bindLiveTrackButtons(container, items, kind) {
   });
 }
 
+function isNotExpiredLive(item) {
+  const d = item && item.deadline;
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return true;
+  return d >= localDateKey();
+}
+
 function renderLiveInternships() {
   const list = document.getElementById('liveInternshipsList');
   const pill = document.getElementById('liveJobsSyncPill');
   if (!list || !pill) return;
 
   const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
-  const all = Array.isArray(state.live.internships) ? state.live.internships : [];
+  const all = (Array.isArray(state.live.internships) ? state.live.internships : []).filter(isNotExpiredLive);
   let filtered = all.filter((item) => {
     const matchDomain = state.activeTrack === 'All' || item.track === state.activeTrack;
     const matchRegion = state.jobsRegion === 'All' || (item.region || 'Global') === state.jobsRegion;
@@ -1100,7 +1106,7 @@ function renderLiveHackathons() {
   if (!list || !pill) return;
 
   const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
-  const all = (Array.isArray(state.live.events) ? state.live.events : []).filter(isHackathonItem);
+  const all = (Array.isArray(state.live.events) ? state.live.events : []).filter((item) => isHackathonItem(item) && isNotExpiredLive(item));
   let filtered = all.filter((item) => (
     matchHackCategory(item, state.activeHackCat) &&
     matchHackMode(item, state.hackMode, true) &&
@@ -1135,7 +1141,7 @@ function renderLiveEvents() {
   if (!list || !pill) return;
 
   const updatedLabel = formatRelativeUpdate(state.live.updatedAt);
-  const all = (Array.isArray(state.live.events) ? state.live.events : []).filter((item) => !isHackathonItem(item));
+  const all = (Array.isArray(state.live.events) ? state.live.events : []).filter((item) => !isHackathonItem(item) && isNotExpiredLive(item));
   const filtered = all.filter((item) => matchEventCategory(item, state.activeEventCat));
 
   pill.textContent = all.length ? `${filtered.length} Live · ${updatedLabel}` : updatedLabel;
