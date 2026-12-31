@@ -721,6 +721,101 @@ async function fetchLiveOpportunities() {
   renderLiveEvents();
 }
 
+// ---------------- Tracker Deadline Urgency & Single-Event .ics ----------------
+function getDeadlineInfo(deadlineStr) {
+  if (!deadlineStr || !/^\d{4}-\d{2}-\d{2}$/.test(deadlineStr)) return null;
+  const [y, m, d] = deadlineStr.split('-').map(Number);
+  const due = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.round((due - today) / 86400000);
+
+  if (daysLeft < 0) {
+    return { daysLeft, label: 'Overdue', cls: 'overdue', sub: `${Math.abs(daysLeft)}d ago` };
+  }
+  if (daysLeft === 0) {
+    return { daysLeft, label: 'Due Today', cls: 'urgent', sub: deadlineStr };
+  }
+  if (daysLeft <= 3) {
+    return { daysLeft, label: `${daysLeft}d left`, cls: 'soon', sub: deadlineStr };
+  }
+  if (daysLeft <= 7) {
+    return { daysLeft, label: `${daysLeft}d left`, cls: 'upcoming', sub: deadlineStr };
+  }
+  return { daysLeft, label: `${daysLeft}d left`, cls: 'calm', sub: deadlineStr };
+}
+
+function escapeIcsText(str = '') {
+  return String(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function downloadRoleCalendarAlert(role) {
+  if (!role || !role.deadline || !/^\d{4}-\d{2}-\d{2}$/.test(role.deadline)) {
+    showToast('Add a deadline first to set a Calendar Alert');
+    return;
+  }
+  haptic(8);
+  const [y, m, d] = role.deadline.split('-').map(Number);
+  const alertDate = new Date(y, m - 1, d - 1, 9, 0, 0, 0); // 9:00 AM the day before
+  const pad = (n) => String(n).padStart(2, '0');
+  const dtStart = `${alertDate.getFullYear()}${pad(alertDate.getMonth() + 1)}${pad(alertDate.getDate())}T090000`;
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+  const descParts = [
+    `Deadline: ${role.deadline}`,
+    `Company: ${role.company || 'N/A'}`,
+    `Platform: ${role.platform || 'N/A'}`,
+    `Track: ${role.track || 'N/A'}`
+  ];
+  if (role.url) descParts.push(`Apply here: ${role.url}`);
+  if (role.notes) descParts.push(`Notes: ${role.notes}`);
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Annuraj-Tech//SiliconPulse//EN',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:siliconpulse-${role.id}-${Date.now()}@annuraj-tech`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${dtStart}`,
+    'DURATION:PT30M',
+    `SUMMARY:${escapeIcsText(`Deadline Tomorrow: ${role.title} @ ${role.company}`)}`,
+    `DESCRIPTION:${escapeIcsText(descParts.join('\n'))}`,
+    ...(role.url ? [`URL:${role.url}`] : []),
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeIcsText(`${role.title} deadline is tomorrow (${role.deadline})!`)}`,
+    'TRIGGER:-PT0M',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+
+  const slug = String(role.company || role.title || 'role')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 32) || 'role';
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `siliconpulse-alert-${slug}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+
+  const label = alertDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const isPast = alertDate < new Date();
+  showToast(isPast ? `Alert downloaded (9 AM ${label} has passed)` : `Calendar alert set for 9:00 AM on ${label}`);
+}
+
 // ---------------- Tracker CRUD ----------------
 function renderTracker() {
   const counts = { Saved: 0, Applied: 0, Interview: 0, Offer: 0 };
@@ -729,7 +824,24 @@ function renderTracker() {
   document.getElementById('statApplied').textContent = String(counts.Applied);
   document.getElementById('statInterview').textContent = String(counts.Interview + counts.Offer);
 
-  const visible = state.roles.filter((r) => state.activeStatus === 'All' || r.status === state.activeStatus);
+  // Filter then sort: upcoming nearest deadlines (0, 1, 2...) first, then overdue, then no-deadline
+  const visible = state.roles
+    .filter((r) => state.activeStatus === 'All' || r.status === state.activeStatus)
+    .map((r) => ({ role: r, info: getDeadlineInfo(r.deadline) }))
+    .sort((a, b) => {
+      const aHas = a.info !== null;
+      const bHas = b.info !== null;
+      if (aHas && !bHas) return -1;
+      if (!aHas && bHas) return 1;
+      if (!aHas && !bHas) return 0;
+      const aOverdue = a.info.daysLeft < 0;
+      const bOverdue = b.info.daysLeft < 0;
+      if (!aOverdue && bOverdue) return -1;
+      if (aOverdue && !bOverdue) return 1;
+      if (!aOverdue && !bOverdue) return a.info.daysLeft - b.info.daysLeft;
+      return b.info.daysLeft - a.info.daysLeft; // most recently overdue first
+    });
+
   const el = document.getElementById('trackerList');
 
   if (!visible.length) {
@@ -737,7 +849,7 @@ function renderTracker() {
     return;
   }
 
-  el.innerHTML = visible.map((r) => `
+  el.innerHTML = visible.map(({ role: r, info }) => `
     <div class="swipe-wrap" data-role-wrap="${escapeHTML(r.id)}">
       <div class="swipe-bg" aria-hidden="true">
         <span class="swipe-bg-left">✓ Next Status</span>
@@ -753,11 +865,13 @@ function renderTracker() {
         </div>
         <div class="tracker-meta">
           <span>${escapeHTML(r.track)}</span>
+          ${info ? `<span class="urgency-pill ${info.cls}">${escapeHTML(info.label)}</span>` : ''}
           ${r.deadline ? `<span>Due: ${escapeHTML(r.deadline)}</span>` : ''}
         </div>
         ${r.notes ? `<p class="tracker-notes">${escapeHTML(r.notes)}</p>` : ''}
         <div class="tracker-actions">
           ${r.url ? `<a class="text-btn" href="${escapeHTML(r.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
+          ${info ? `<button class="text-btn" data-cal-alert="${escapeHTML(r.id)}">Calendar Alert</button>` : ''}
           <button class="text-btn" data-edit="${escapeHTML(r.id)}">Edit</button>
           <button class="text-btn danger" data-del="${escapeHTML(r.id)}">Delete</button>
         </div>
@@ -767,6 +881,10 @@ function renderTracker() {
 
   el.querySelectorAll('[data-cycle]').forEach((btn) => {
     btn.addEventListener('click', () => cycleRoleStatus(btn.dataset.cycle));
+  });
+
+  el.querySelectorAll('[data-cal-alert]').forEach((btn) => {
+    btn.addEventListener('click', () => downloadRoleCalendarAlert(state.roles.find((x) => x.id === btn.dataset.calAlert)));
   });
 
   el.querySelectorAll('[data-edit]').forEach((btn) => {
