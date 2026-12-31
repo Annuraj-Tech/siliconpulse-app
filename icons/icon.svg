@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <!-- Outer subtle pins -->
+  <g stroke="#38bdf8" stroke-width="18" stroke-linecap="round" opacity="0.85">
+    <line x1="184" y1="88" x2="184" y2="132"/>
+    <line x1="256" y1="88" x2="256" y2="132"/>
+    <line x1="328" y1="88" x2="328" y2="132"/>
+    <line x1="184" y1="380" x2="184" y2="424"/>
+    <line x1="256" y1="380" x2="256" y2="424"/>
+    <line x1="328" y1="380" x2="328" y2="424"/>
+    <line x1="88" y1="184" x2="132" y2="184"/>
+    <line x1="88" y1="256" x2="132" y2="256"/>
+    <line x1="88" y1="328" x2="132" y2="328"/>
+    <line x1="380" y1="184" x2="424" y2="184"/>
+    <line x1="380" y1="256" x2="424" y2="256"/>
+    <line x1="380" y1="328" x2="424" y2="328"/>
+  </g>
+  <!-- Chip body -->
+  <rect x="136" y="136" width="240" height="240" rx="44" fill="#111c32" stroke="#38bdf8" stroke-width="14"/>
+  <!-- Pulse waveform inside chip -->
+  <polyline points="172,262 214,262 238,200 272,318 300,242 318,262 342,262"
+            fill="none" stroke="#38bdf8" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Tiny status dot -->
+  <circle cx="334" cy="178" r="11" fill="#10b981"/>
+</svg>
