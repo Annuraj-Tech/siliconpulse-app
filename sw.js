@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siliconpulse-v3';
+const CACHE_NAME = 'siliconpulse-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -35,8 +35,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Network-first for live GitHub API calls
-  if (url.hostname === 'api.github.com') {
+  // Network-first for live GitHub API calls and auto-refreshed opportunities JSON
+  if (url.hostname === 'api.github.com' || url.pathname.endsWith('/live-opportunities.json')) {
     event.respondWith(
       fetch(req).catch(() => caches.match(req))
     );
