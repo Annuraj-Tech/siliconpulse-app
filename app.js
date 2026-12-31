@@ -1200,6 +1200,71 @@ function checkDueInAppNotification() {
   }
 }
 
+// ---------------- Android Web Share Target ----------------
+function detectTrackFromText(text) {
+  const s = String(text || '').toLowerCase();
+  if (/\b(workshop|webinar|bootcamp|tutorial|seminar|training)\b/.test(s)) return 'Workshop';
+  if (/\b(hackathon|hack|chipathon|contest|competition|challenge)\b/.test(s)) return 'Hackathon';
+  if (/\b(fpga|vivado|zynq|hls)\b/.test(s)) return 'FPGA';
+  if (/\b(pcb|analog|mixed[- ]?signal|spice|kicad|orcad)\b/.test(s)) return 'Analog / PCB';
+  if (/\b(embedded|firmware|stm32|esp32|arduino|rtos|microcontroller|mcu|iot|robotics)\b/.test(s)) return 'Embedded';
+  if (/\b(vlsi|rtl|verilog|systemverilog|vhdl|asic|soc|semiconductor|silicon|tapeout|eda|risc[- ]?v|verification)\b/.test(s)) return 'VLSI / RTL';
+  return 'Other';
+}
+
+function detectPlatformFromUrl(urlStr) {
+  try {
+    const h = new URL(urlStr).hostname.toLowerCase();
+    if (h.includes('linkedin.com')) return 'LinkedIn';
+    if (h.includes('unstop.com')) return 'Unstop';
+    if (h.includes('devpost.com')) return 'Devpost';
+    if (h.includes('devfolio.co')) return 'Devfolio';
+    if (h.includes('mlh.io')) return 'MLH';
+    if (h.includes('internshala.com')) return 'Internshala';
+    if (h.includes('naukri.com')) return 'Naukri';
+    if (h.includes('eventbrite.') || h.includes('lu.ma')) return 'Eventbrite / Luma';
+    return 'Career Portal';
+  } catch {
+    return 'Other';
+  }
+}
+
+function handleIncomingShareTarget() {
+  const params = new URLSearchParams(window.location.search);
+  const rawTitle = (params.get('title') || '').trim();
+  const rawText = (params.get('text') || '').trim();
+  const rawUrl = (params.get('url') || '').trim();
+
+  if (!rawTitle && !rawText && !rawUrl) return;
+
+  // Android apps frequently embed the URL inside "text" rather than "url"
+  const urlMatch = `${rawUrl} ${rawText}`.match(/https?:\/\/[^\s"'<>]+/i);
+  const sharedUrl = rawUrl || (urlMatch ? urlMatch[0] : '');
+
+  // Clean residual URL out of title/notes
+  const cleanedText = rawText.replace(/https?:\/\/[^\s"'<>]+/gi, '').replace(/\s+/g, ' ').trim();
+  const sharedTitle = rawTitle || cleanedText.slice(0, 90);
+  const combined = `${sharedTitle} ${cleanedText} ${sharedUrl}`;
+
+  // Clean URL query string immediately so refresh doesn't re-open the modal
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+
+  switchTab('tab-tracker');
+  haptic(8);
+  openModal({
+    id: '',
+    title: sharedTitle,
+    company: '',
+    platform: detectPlatformFromUrl(sharedUrl),
+    track: detectTrackFromText(combined),
+    status: 'Saved',
+    deadline: '',
+    url: sharedUrl,
+    notes: cleanedText && cleanedText !== sharedTitle ? cleanedText : ''
+  });
+  showToast('Shared link loaded into Tracker');
+}
+
 // ---------------- Init ----------------
 async function init() {
   applyTheme(state.prefs.theme);
@@ -1229,6 +1294,7 @@ async function init() {
   renderTracker();
   fetchGitHub(false);
   fetchLiveOpportunities();
+  handleIncomingShareTarget();
 
   // Navigation listeners
   document.querySelectorAll('.nav-item').forEach((btn) => {
