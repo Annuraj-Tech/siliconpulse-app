@@ -622,9 +622,12 @@ function isHackathonItem(item) {
   const title = String(item.title || '').toLowerCase();
   const blob = `${title} ${String(item.summary || '').toLowerCase()} ${String(item.url || '').toLowerCase()}`;
 
-  // Dedicated hackathon platforms
+  // Respect normalized category from fetch-opportunities.js directly
+  if (cat === 'hackathon' || cat === 'hackathons') return true;
+  if (cat === 'workshop' || cat === 'internship') return false;
+
+  // Dedicated hackathon platforms (fallback for legacy JSON)
   if (['devpost', 'devfolio', 'mlh', 'hackerearth', 'kaggle'].includes(platform)) return true;
-  if (cat === 'hackathons' || cat === 'hackathon') return true;
 
   // Explicit pure workshop/webinar/conference/symposium without hackathon terms
   const isPureLearning = /\b(workshop|webinar|bootcamp|tutorial|seminar|symposium|conference|summit|expo)\b/.test(title);
@@ -644,7 +647,7 @@ function matchHackCategory(item, filter) {
   if (filter === 'Open') {
     const cat = String(item.category || '').toLowerCase();
     const plat = String(item.platform || '').toLowerCase();
-    return cat === 'open' || cat === 'hackathons' || ['devfolio', 'devpost', 'mlh'].includes(plat);
+    return cat === 'open' || cat === 'hackathon' || cat === 'hackathons' || ['devfolio', 'devpost', 'mlh'].includes(plat);
   }
   return true;
 }
@@ -656,7 +659,7 @@ function matchEventCategory(item, filter) {
   if (cat === filter.toLowerCase()) return true;
   if (filter === 'VLSI') return /\b(vlsi|rtl|verilog|systemverilog|asic|soc|chip|silicon|tapeout|eda|semiconductor|risc[- ]?v)\b/.test(blob);
   if (filter === 'Embedded') return /\b(embedded|firmware|iot|mcu|stm32|esp32|arduino|rtos|pcb|microcontroller|fpga)\b/.test(blob);
-  if (filter === 'Workshops') return /\b(workshop|bootcamp|training|tutorial|hands[- ]?on|lab)\b/.test(blob);
+  if (filter === 'Workshops') return cat === 'workshop' || /\b(workshop|bootcamp|training|tutorial|hands[- ]?on|lab)\b/.test(blob);
   if (filter === 'Conferences') return /\b(conference|symposium|summit|vlsid|dac|iccad|expo|colloquium)\b/.test(blob);
   if (filter === 'Webinars') return /\b(webinar|seminar|talk|session|webcast|meetup)\b/.test(blob);
   return false;
@@ -749,9 +752,16 @@ function formatRelativeUpdate(iso) {
 }
 
 function buildLiveCardHTML(item, idx, kind) {
-  const metaParts = [item.org, item.location, item.date || item.deadline].filter(Boolean);
+  const modeLabel = item.mode
+    ? item.mode.replace(/\b\w/g, (c) => c.toUpperCase())
+    : '';
+  const metaParts = [item.org, item.location, modeLabel, item.date || item.deadline].filter(Boolean);
   const region = item.region || 'Global';
   const regionCls = region.toLowerCase();
+  const catLabel = item.category
+    ? item.category.charAt(0).toUpperCase() + item.category.slice(1)
+    : '';
+  const trackLabel = kind === 'internship' ? (item.track || catLabel) : catLabel;
   return `
     <div class="card live-card">
       <div class="feed-top">
@@ -759,7 +769,7 @@ function buildLiveCardHTML(item, idx, kind) {
           <span class="verified-badge">Verified Live</span>
           <span class="region-badge ${escapeHTML(regionCls)}">${escapeHTML(region)}</span>
         </span>
-        <span class="feed-track">${escapeHTML(kind === 'internship' ? item.track : item.category)} · ${escapeHTML(item.platform)}</span>
+        <span class="feed-track">${escapeHTML(trackLabel)} · ${escapeHTML(item.platform)}</span>
       </div>
       <h3>${escapeHTML(item.title)}</h3>
       <div class="live-card-meta">${metaParts.map((m) => `<span>${escapeHTML(m)}</span>`).join('')}</div>
