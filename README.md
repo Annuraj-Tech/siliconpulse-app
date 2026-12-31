@@ -48,6 +48,14 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed for mobile
   - Dynamic **Live Status Pill** morphing between **`Streak Active`**, **`Push Needed Before Midnight`**, and **`Offline Cached`**
   - Micro-haptics (`navigator.vibrate(8)`), custom **pull-down GitHub sync** gesture on `Today`, and **horizontal swipe gestures** on `Tracker` cards (swipe right → next status, swipe left → delete)
 - **Android Share Target Support:** Share any posting directly from **LinkedIn**, **Unstop**, or **Chrome** to **SiliconPulse** on your phone to auto-open the Tracker modal pre-filled with the URL, title, platform, and smart-detected track (`VLSI / RTL`, `Embedded`, `FPGA`, `Analog / PCB`, `Hackathon`, or `Workshop`).
+- **Unified Search, Filter & Sort (`Jobs` & `Hackathons` tabs):**
+  - Debounced (`150ms`) instant search across live and static cards by title, company, skills (`Verilog`, `RTL`, `FPGA`, `PCB`, `Embedded`, `STM32`, `Python`), or platform (`/` keyboard shortcut on desktop)
+  - Multi-criteria filter pills (`Domain`, `Region`, `Recency` on Jobs; `Theme`, `Mode`, `Status` on Hackathons), 4 sort modes (`Relevance`, `Deadline: Soonest`, `Newest Added`, `A → Z`), and 1-tap `Reset Filters`
+  - Automatic expiration pruning (`deadline < today` removed every 12h + hidden instantly client-side) and `org + title` deduplication
+  - Live cards display **deadline urgency pills** and smart **`✓ Tracked`** badges to prevent saving duplicate roles
+- **Responsive Desktop & Mobile Design:**
+  - Compact 6-tab floating dock on phones (`< 900px`)
+  - Expands seamlessly into a fixed `240px` left sidebar, 2-column sticky `Today` dashboard, multi-column card grids, 4-column Tracker metrics, and centered dialog modals on laptops (`>= 900px`)
 - **Modest Smart UI:** Clean slate/navy Dark Mode, crisp Light Mode, and full-screen standalone PWA mode
 
 > **Why live filtered feeds instead of scraping?** LinkedIn and Unstop require authentication and restrict automated scraping. SiliconPulse keeps things honest, fast, and reliable by opening live pre-filtered searches straight inside your browser/app and letting you track every promising role locally.
