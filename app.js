@@ -4,11 +4,13 @@ const STORAGE_KEYS = {
   prefs: 'sp_prefs_v1',
   roles: 'sp_roles_v1',
   ghCache: 'sp_gh_cache_v1',
+  ghEtags: 'sp_gh_etags_v1',
   ideaIdx: 'sp_idea_idx_v1'
 };
 
 const DEFAULT_PREFS = {
   username: 'Annuraj-Tech',
+  token: '',
   theme: 'system',
   jobTime: '09:00',
   pushTime: '21:00',
@@ -190,9 +192,36 @@ function updateHeaderAndCountdown() {
   document.getElementById('ghProfileLink').href = `https://github.com/${encodeURIComponent(state.prefs.username)}`;
 }
 
-// ---------------- GitHub Live Tracking ----------------
+// ---------------- GitHub Live Tracking (ETag + Optional PAT + 28d SVG) ----------------
+function loadEtags() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.ghEtags) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveEtags(etags) {
+  localStorage.setItem(STORAGE_KEYS.ghEtags, JSON.stringify(etags));
+}
+
+function clearGitHubEtags() {
+  localStorage.removeItem(STORAGE_KEYS.ghEtags);
+}
+
+function updatePatStatusLabel() {
+  const el = document.getElementById('patStatusNote');
+  if (!el) return;
+  if (state.prefs.token) {
+    el.innerHTML = '<strong>PAT saved locally</strong> — using authenticated endpoint (<strong>5,000 req/hr</strong> + private repo pushes included). Stored strictly in <code>localStorage</code>.';
+  } else {
+    el.innerHTML = 'No token set (<strong>60 req/hr</strong> public API, ETag <code>304</code> saves quota). Optional PAT stays strictly in <code>localStorage</code> and enables private repo streak counts.';
+  }
+}
+
 function computePushStats(events) {
   const activeTypes = new Set(['PushEvent', 'CreateEvent', 'PullRequestEvent', 'ReleaseEvent']);
+  const dayCounts = {};
   const daySet = new Set();
   const todayKey = localDateKey();
   let todayPushes = 0;
@@ -204,11 +233,13 @@ function computePushStats(events) {
     const k = localDateKey(d);
     if (activeTypes.has(ev.type)) {
       daySet.add(k);
-      if (ev.type === 'PushEvent' && k === todayKey) {
-        const cnt = (ev.payload && Array.isArray(ev.payload.commits)) ? Math.max(1, ev.payload.commits.length) : 1;
-        todayPushes += cnt;
-      } else if (ev.type === 'CreateEvent' && k === todayKey) {
-        todayPushes += 1;
+      let delta = 1;
+      if (ev.type === 'PushEvent') {
+        delta = (ev.payload && Array.isArray(ev.payload.commits)) ? Math.max(1, ev.payload.commits.length) : 1;
+      }
+      dayCounts[k] = (dayCounts[k] || 0) + delta;
+      if ((ev.type === 'PushEvent' || ev.type === 'CreateEvent') && k === todayKey) {
+        todayPushes += delta;
       }
     }
     if (recent.length < 6 && (ev.type === 'PushEvent' || ev.type === 'CreateEvent')) {
@@ -222,7 +253,7 @@ function computePushStats(events) {
       recent.push({
         repo: repoName,
         url: `https://github.com/${ev.repo?.name || state.prefs.username}`,
-        detail,
+        detail: ev.public === false ? `🔒 ${detail}` : detail,
         time: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ' · ' +
               d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
       });
@@ -240,10 +271,77 @@ function computePushStats(events) {
     cursor.setDate(cursor.getDate() - 1);
   }
 
-  return { pushedToday: daySet.has(todayKey), todayPushes, streak, recent };
+  // Build 28-day activity series (oldest -> today)
+  const days28 = [];
+  for (let offset = 27; offset >= 0; offset--) {
+    const dt = new Date();
+    dt.setDate(dt.getDate() - offset);
+    const key = localDateKey(dt);
+    days28.push({
+      key,
+      label: dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      count: dayCounts[key] || 0,
+      isToday: offset === 0
+    });
+  }
+
+  return { pushedToday: daySet.has(todayKey), todayPushes, streak, recent, days28 };
 }
 
-function renderGitHubData(user, stats, fromCache = false) {
+function renderActivityHeatmap(days28 = []) {
+  const wrap = document.getElementById('activityHeatmap');
+  const summary = document.getElementById('heatmapSummary');
+  if (!wrap || !summary) return;
+
+  if (!days28.length) {
+    wrap.innerHTML = '<p class="muted small empty-msg">No event timestamps yet — pull down to sync.</p>';
+    summary.textContent = '—';
+    return;
+  }
+
+  const total = days28.reduce((acc, d) => acc + d.count, 0);
+  const activeDays = days28.filter((d) => d.count > 0).length;
+  const maxVal = Math.max(1, ...days28.map((d) => d.count));
+  summary.textContent = `${total} actions · ${activeDays}/28d active`;
+
+  const W = 336;
+  const H = 64;
+  const gap = 3;
+  const barW = (W - gap * 27) / 28;
+  const minH = 5;
+  const maxH = H - 8;
+
+  const bars = days28.map((d, i) => {
+    const x = i * (barW + gap);
+    const h = d.count === 0 ? minH : Math.max(11, Math.round((d.count / maxVal) * maxH));
+    const y = H - h - 2;
+    let lvl = 'hm-l0';
+    if (d.count > 0) {
+      const r = d.count / maxVal;
+      lvl = r > 0.75 ? 'hm-l4' : r > 0.45 ? 'hm-l3' : r > 0.2 ? 'hm-l2' : 'hm-l1';
+    }
+    const ring = d.isToday
+      ? `<rect x="${(x - 1).toFixed(1)}" y="${(y - 1).toFixed(1)}" width="${(barW + 2).toFixed(1)}" height="${(h + 2).toFixed(1)}" rx="3.5" class="hm-today-ring"/>`
+      : '';
+    return `<g class="hm-bar" data-hm-label="${escapeHTML(d.label)}" data-hm-count="${d.count}">
+      <rect x="${x.toFixed(1)}" y="${y}" width="${barW.toFixed(1)}" height="${h}" rx="2.6" class="${lvl}">
+        <title>${escapeHTML(d.label)}: ${d.count} action${d.count === 1 ? '' : 's'}</title>
+      </rect>${ring}
+    </g>`;
+  }).join('');
+
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${bars}</svg>`;
+  wrap.querySelectorAll('.hm-bar').forEach((g) => {
+    g.addEventListener('click', () => {
+      haptic(8);
+      const cnt = Number(g.dataset.hmCount);
+      showToast(`${g.dataset.hmLabel} · ${cnt} push action${cnt === 1 ? '' : 's'}`);
+    });
+  });
+}
+
+function renderGitHubData(user, stats, meta = {}) {
+  const { fromCache = false, notModified = false, remaining = null, limit = null, authMode = false } = meta;
   const pill = document.getElementById('ghStatusPill');
   const ring = document.getElementById('ghStatusRing');
   const headline = document.getElementById('ghHeadline');
@@ -259,15 +357,21 @@ function renderGitHubData(user, stats, fromCache = false) {
 
   if (stats.pushedToday) {
     headline.textContent = 'Streak secured for today';
-    sub.textContent = `Nice work! ${stats.todayPushes} push action${stats.todayPushes === 1 ? '' : 's'} logged today.`;
+    sub.textContent = `Nice work! ${stats.todayPushes} push action${stats.todayPushes === 1 ? '' : 's'} logged today${authMode ? ' (incl. private)' : ''}.`;
   } else {
     headline.textContent = 'No push yet today';
     sub.textContent = 'Commit one RTL block, testbench, or doc update before midnight.';
   }
 
-  document.getElementById('ghSyncNote').textContent = fromCache
-    ? 'Showing cached offline data. Pull down or tap refresh when online.'
-    : `Live sync OK · Streak based on recent public GitHub events (~90 days).`;
+  const quotaStr = (remaining !== null && limit !== null) ? ` · Quota ${remaining}/${limit}` : '';
+  const modeStr = authMode ? 'PAT' : 'Public';
+  if (fromCache) {
+    document.getElementById('ghSyncNote').textContent = `Offline cached data${quotaStr}. Pull down when back online.`;
+  } else if (notModified) {
+    document.getElementById('ghSyncNote').textContent = `304 Not Modified (quota saved!) · ${modeStr}${quotaStr}`;
+  } else {
+    document.getElementById('ghSyncNote').textContent = `Live sync OK · ${modeStr} events${quotaStr}`;
+  }
 
   // Morph OriginOS Live Status Pill
   if (fromCache) {
@@ -276,9 +380,11 @@ function renderGitHubData(user, stats, fromCache = false) {
     updateLivePill(stats.pushedToday ? 'ok' : 'warn', stats.streak);
   }
 
+  renderActivityHeatmap(stats.days28 || []);
+
   const list = document.getElementById('recentEventsList');
   if (!stats.recent.length) {
-    list.innerHTML = '<p class="muted small empty-msg">No recent public push events found.</p>';
+    list.innerHTML = '<p class="muted small empty-msg">No recent push events found.</p>';
     return;
   }
   list.innerHTML = stats.recent.map((item) => `
@@ -292,35 +398,115 @@ function renderGitHubData(user, stats, fromCache = false) {
   `).join('');
 }
 
+async function fetchWithEtag(url, etag, token) {
+  const headers = { Accept: 'application/vnd.github+json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (etag) headers['If-None-Match'] = etag;
+  const res = await fetch(url, { headers });
+  const remaining = res.headers.get('X-RateLimit-Remaining');
+  const limit = res.headers.get('X-RateLimit-Limit');
+  const newEtag = res.headers.get('ETag');
+  if (res.status === 304) {
+    return { status: 304, data: null, etag: newEtag || etag, remaining, limit };
+  }
+  if (!res.ok) {
+    const err = new Error(`GitHub API HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return { status: res.status, data: await res.json(), etag: newEtag, remaining, limit };
+}
+
 async function fetchGitHub(forceToast = false) {
   const btn = document.getElementById('refreshBtn');
   btn.classList.add('spinning');
   if (state.lastGhMode === 'syncing') updateLivePill('syncing', 0);
-  const username = encodeURIComponent(state.prefs.username.trim() || 'Annuraj-Tech');
+
+  const rawUser = state.prefs.username.trim() || 'Annuraj-Tech';
+  const username = encodeURIComponent(rawUser);
+  const token = (state.prefs.token || '').trim();
+  const authMode = Boolean(token);
+  const eventsEndpoint = authMode
+    ? `https://api.github.com/users/${username}/events?per_page=100`
+    : `https://api.github.com/users/${username}/events/public?per_page=100`;
+
+  const etags = loadEtags();
+  let cached = null;
+  try {
+    const cachedRaw = localStorage.getItem(STORAGE_KEYS.ghCache);
+    cached = cachedRaw ? JSON.parse(cachedRaw) : null;
+  } catch {
+    cached = null;
+  }
+  const canUseEtag = Boolean(cached && cached.username === rawUser && cached.authMode === authMode);
+
   try {
     const [uRes, eRes] = await Promise.all([
-      fetch(`https://api.github.com/users/${username}`),
-      fetch(`https://api.github.com/users/${username}/events/public?per_page=100`)
+      fetchWithEtag(`https://api.github.com/users/${username}`, canUseEtag ? etags.user : null, token),
+      fetchWithEtag(eventsEndpoint, canUseEtag ? etags.events : null, token)
     ]);
-    if (!uRes.ok || !eRes.ok) throw new Error(`GitHub API HTTP ${uRes.status}/${eRes.status}`);
-    const user = await uRes.json();
-    const events = await eRes.json();
-    const stats = computePushStats(Array.isArray(events) ? events : []);
-    localStorage.setItem(STORAGE_KEYS.ghCache, JSON.stringify({ user, stats, ts: Date.now() }));
-    renderGitHubData(user, stats, false);
-    if (forceToast) showToast('GitHub status synced');
+
+    const user = uRes.status === 304 ? cached?.user : uRes.data;
+    const events = eRes.status === 304 ? cached?.events : (Array.isArray(eRes.data) ? eRes.data : []);
+    if (!user || !Array.isArray(events)) {
+      clearGitHubEtags();
+      throw new Error('Cache miss on 304');
+    }
+
+    const bothNotModified = uRes.status === 304 && eRes.status === 304;
+    const stats = bothNotModified && cached?.stats?.days28
+      ? cached.stats
+      : computePushStats(events);
+
+    const remaining = eRes.remaining ?? uRes.remaining ?? cached?.remaining ?? null;
+    const limit = eRes.limit ?? uRes.limit ?? cached?.limit ?? null;
+
+    saveEtags({ user: uRes.etag || '', events: eRes.etag || '' });
+    localStorage.setItem(STORAGE_KEYS.ghCache, JSON.stringify({
+      username: rawUser,
+      authMode,
+      user,
+      events,
+      stats,
+      remaining,
+      limit,
+      ts: Date.now()
+    }));
+
+    renderGitHubData(user, stats, {
+      fromCache: false,
+      notModified: bothNotModified,
+      remaining,
+      limit,
+      authMode
+    });
+
+    if (forceToast) {
+      showToast(bothNotModified ? 'Up to date (304 · quota saved)' : 'GitHub status synced');
+    }
   } catch (err) {
-    const cached = localStorage.getItem(STORAGE_KEYS.ghCache);
-    if (cached) {
-      const parsed = JSON.parse(cached);
-      renderGitHubData(parsed.user, parsed.stats, true);
-      if (forceToast) showToast('Offline — showing cached data');
+    if (err.status === 401) {
+      showToast('Invalid GitHub token — check Settings');
+    } else if (err.status === 403 && forceToast) {
+      showToast('Rate limit hit — add a PAT in Settings');
+    }
+    if (cached && cached.stats) {
+      renderGitHubData(cached.user, cached.stats, {
+        fromCache: true,
+        remaining: cached.remaining ?? null,
+        limit: cached.limit ?? null,
+        authMode: Boolean(cached.authMode)
+      });
+      if (forceToast && err.status !== 401 && err.status !== 403) {
+        showToast('Offline — showing cached data');
+      }
     } else {
       updateLivePill('offline', 0);
       document.getElementById('ghStatusPill').textContent = 'Offline';
       document.getElementById('ghHeadline').textContent = 'Could not reach GitHub';
-      document.getElementById('ghSubtext').textContent = 'Check your connection or API rate limit and tap Refresh.';
+      document.getElementById('ghSubtext').textContent = 'Check your connection or rate limit and pull down to retry.';
       document.getElementById('recentEventsList').innerHTML = '<p class="muted small empty-msg">Unavailable offline.</p>';
+      renderActivityHeatmap([]);
     }
   } finally {
     btn.classList.remove('spinning');
@@ -900,6 +1086,8 @@ function checkDueInAppNotification() {
 async function init() {
   applyTheme(state.prefs.theme);
   document.getElementById('ghUsernameInput').value = state.prefs.username;
+  document.getElementById('ghTokenInput').value = state.prefs.token || '';
+  updatePatStatusLabel();
   document.getElementById('jobTimeInput').value = state.prefs.jobTime;
   document.getElementById('pushTimeInput').value = state.prefs.pushTime;
 
@@ -1067,11 +1255,34 @@ async function init() {
   document.querySelectorAll('#themeSegmented .seg').forEach((s) => {
     s.addEventListener('click', () => applyTheme(s.dataset.themeChoice));
   });
+  document.getElementById('toggleTokenBtn')?.addEventListener('click', () => {
+    const inp = document.getElementById('ghTokenInput');
+    const btn = document.getElementById('toggleTokenBtn');
+    const showing = inp.type === 'text';
+    inp.type = showing ? 'password' : 'text';
+    btn.textContent = showing ? 'Show' : 'Hide';
+  });
+  document.getElementById('clearTokenBtn')?.addEventListener('click', () => {
+    haptic(8);
+    state.prefs.token = '';
+    document.getElementById('ghTokenInput').value = '';
+    savePrefs();
+    clearGitHubEtags();
+    updatePatStatusLabel();
+    fetchGitHub(true);
+    showToast('Token removed — back to public API');
+  });
   document.getElementById('saveUserBtn').addEventListener('click', () => {
     const val = document.getElementById('ghUsernameInput').value.trim();
     if (!val) return;
+    const tok = document.getElementById('ghTokenInput').value.trim();
+    haptic(8);
+    const changed = val !== state.prefs.username || tok !== (state.prefs.token || '');
     state.prefs.username = val;
+    state.prefs.token = tok;
     savePrefs();
+    if (changed) clearGitHubEtags();
+    updatePatStatusLabel();
     updateHeaderAndCountdown();
     fetchGitHub(true);
   });
