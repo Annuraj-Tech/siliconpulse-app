@@ -102,10 +102,112 @@ function classifyEventCategory(text) {
   return 'Hackathons';
 }
 
-function classifyRegion(location = '', text = '') {
+function normalizeMode(location = '', text = '', explicitMode = '') {
+  const explicit = String(explicitMode || '').toLowerCase();
+  if (/hybrid/.test(explicit)) return 'hybrid';
+  if (/online|virtual|remote/.test(explicit)) return 'online';
+  if (/in[- ]?person|offline|on[- ]?site/.test(explicit)) return 'in-person';
+
+  const combined = `${location} ${text}`;
+  if (/\b(hybrid|online\s*(?:and|&|\/|\+)\s*(?:in[- ]?person|offline)|in[- ]?person\s*(?:and|&|\/|\+)\s*(?:online|virtual)|remote\s*\/\s*on[- ]?site|virtual\s*&\s*in[- ]?person)\b/i.test(combined)) {
+    return 'hybrid';
+  }
+  if (/\b(online|virtual|remote|work from home|wfh|worldwide|anywhere|webinar|live stream)\b/i.test(combined)) {
+    return 'online';
+  }
+  return 'in-person';
+}
+
+function normalizeDeadline(raw, periodFallback = '', now = new Date()) {
+  const formatLocalDate = (dt) => {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  const tryParse = (val) => {
+    if (!val) return null;
+    const s = String(val).trim();
+    if (!s) return null;
+
+    // Exact YYYY-MM-DD or leading ISO date (preserve local calendar date without TZ shift)
+    const isoLead = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/);
+    if (isoLead) {
+      const y = Number(isoLead[1]);
+      const m = Number(isoLead[2]);
+      const d = Number(isoLead[3]);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (!Number.isNaN(dt.getTime()) && dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) {
+        return `${isoLead[1]}-${isoLead[2]}-${isoLead[3]}`;
+      }
+      return null;
+    }
+
+    // Relative phrasing from APIs like Devpost ("about 5 days left", "2 weeks left", "18 hours left")
+    const rel = s.match(/\b(\d+)\s*(hour|hr|day|week|wk|month|mo)s?\s*(?:left|remaining)?\b/i);
+    if (rel && /\b(left|remaining|to go)\b/i.test(s)) {
+      const n = Number(rel[1]);
+      const unit = rel[2].toLowerCase();
+      const target = new Date(now.getTime());
+      if (unit === 'hour' || unit === 'hr') target.setUTCHours(target.getUTCHours() + n);
+      else if (unit === 'day') target.setUTCDate(target.getUTCDate() + n);
+      else if (unit === 'week' || unit === 'wk') target.setUTCDate(target.getUTCDate() + n * 7);
+      else if (unit === 'month' || unit === 'mo') target.setUTCMonth(target.getUTCMonth() + n);
+      return target.toISOString().slice(0, 10);
+    }
+
+    // Date range like "Dec 01, 2026 - Jan 15, 2027" or "Jan 10 - 12, 2027"
+    if (s.includes('-')) {
+      const parts = s.split(/\s*[\u2013\u2014\-]\s*/);
+      if (parts.length === 2) {
+        const endPart = parts[1].trim();
+        const yearMatch = s.match(/\b(20\d{2})\b/g);
+        const lastYear = yearMatch ? yearMatch[yearMatch.length - 1] : String(now.getUTCFullYear());
+        // Handle "Jan 10 - 12, 2027" where endPart lacks month
+        const startMonth = parts[0].match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/i);
+        let candidate = endPart;
+        if (/^\d{1,2}(?:,\s*20\d{2})?$/.test(endPart) && startMonth) {
+          candidate = `${startMonth[0]} ${endPart}`;
+        }
+        if (!/\b20\d{2}\b/.test(candidate)) candidate = `${candidate}, ${lastYear}`;
+        const rangeDt = new Date(candidate);
+        if (!Number.isNaN(rangeDt.getTime())) return formatLocalDate(rangeDt);
+      }
+    }
+
+    // Generic parseable date string
+    const dt = new Date(s);
+    if (!Number.isNaN(dt.getTime())) {
+      return formatLocalDate(dt);
+    }
+    return null;
+  };
+
+  return tryParse(raw) || tryParse(periodFallback) || null;
+}
+
+function normalizeCategory(item) {
+  if (item.kind === 'internship') return 'internship';
+  const title = String(item.title || '').toLowerCase();
+  const platform = String(item.platform || '').toLowerCase();
+  const cat = String(item.category || '').toLowerCase();
+  const blob = `${title} ${String(item.summary || '').toLowerCase()} ${String(item.url || '').toLowerCase()}`;
+
+  if (['devpost', 'devfolio', 'mlh', 'hackerearth', 'kaggle'].includes(platform)) return 'hackathon';
+  if (cat === 'hackathon' || cat === 'hackathons') return 'hackathon';
+
+  const isPureLearning = /\b(workshop|webinar|bootcamp|tutorial|seminar|symposium|conference|summit|expo)\b/.test(title);
+  const hasHackKeyword = /\b(hackathon|hack|chipathon|buildathon|designathon|ideathon|contest|competition|challenge|tapeout|ctf)\b/.test(blob);
+  if (hasHackKeyword && !isPureLearning) return 'hackathon';
+  if (/\b(hackathon|chipathon|buildathon|designathon|ideathon)\b/.test(title)) return 'hackathon';
+  return 'workshop';
+}
+
+function classifyRegion(location = '', text = '', mode = '') {
   const combined = `${location} ${text}`;
   if (INDIA_REGEX.test(combined)) return 'India';
-  if (REMOTE_REGEX.test(combined)) return 'Remote';
+  if (mode === 'online' || REMOTE_REGEX.test(combined)) return 'Remote';
   return 'Global';
 }
 
@@ -242,6 +344,7 @@ function parseMarkdownInternshipTable(md, sourceName, forceIndia = false) {
       url,
       summary: sourceName,
       regionHint: forceIndia ? 'India' : '',
+      modeHint: normalizeMode(location, `${role} ${company}`),
     });
   }
   return items;
@@ -277,9 +380,10 @@ async function fetchDevpost() {
           track: classifyTrack(haystack),
           location: loc,
           date: h.submission_period_dates || '',
-          deadline: h.time_left_to_submission || '',
+          deadline: normalizeDeadline(h.time_left_to_submission, h.submission_period_dates),
           url: h.url,
           summary: themes ? `Themes: ${themes}` : 'Open / upcoming hardware hackathon on Devpost.',
+          modeHint: normalizeMode(loc, haystack),
         });
       }
     } catch (err) {
@@ -331,21 +435,29 @@ async function fetchUnstop() {
         if (!HW_REGEX.test(haystack) && !/vlsi|embedded/i.test(ep.url)) continue;
 
         const endRaw = row.end_date || row.regnRequirements?.end_regn_dt || '';
-        const deadline = endRaw ? String(endRaw).slice(0, 10) : '';
+        const deadline = normalizeDeadline(endRaw);
+        const explicitMode = /hybrid/i.test(regionType)
+          ? 'hybrid'
+          : /online|virtual/i.test(regionType) || /online/i.test(loc)
+            ? 'online'
+            : /offline|in[- ]?person/i.test(regionType)
+              ? 'in-person'
+              : '';
 
         collected.push({
           title,
           org,
           platform: 'Unstop',
           kind: ep.kind,
-          category: ep.kind === 'internship' ? 'Internships' : classifyEventCategory(haystack),
+          category: ep.kind === 'internship' ? 'internship' : classifyEventCategory(haystack),
           track: classifyTrack(haystack),
           location: loc,
-          date: deadline,
+          date: deadline || '',
           deadline,
           url,
           summary: ep.kind === 'internship' ? `Unstop internship · ${loc}` : `Unstop ${row.type || 'event'} · ${loc}`,
           regionHint: 'India',
+          modeHint: normalizeMode(loc, haystack, explicitMode),
         });
       }
     } catch (err) {
@@ -391,9 +503,10 @@ async function fetchDevfolio() {
             track: isHw ? classifyTrack(haystack) : 'Embedded',
             location: loc,
             date: String(h.starts_at || '').slice(0, 10),
-            deadline: String(h.ends_at || '').slice(0, 10),
+            deadline: normalizeDeadline(h.ends_at),
             url,
             summary: desc || 'Open hackathon on Devfolio.',
+            modeHint: h.is_online === true ? 'online' : normalizeMode(loc, haystack),
           });
         }
       }
@@ -439,9 +552,10 @@ async function fetchMLH() {
           track: classifyTrack(haystack),
           location: loc,
           date: decodeEntities(dateM ? dateM[1] : ''),
-          deadline: '',
+          deadline: normalizeDeadline(decodeEntities(dateM ? dateM[1] : '')),
           url: linkM[1],
           summary: 'Official Major League Hacking season event.',
+          modeHint: normalizeMode(loc, haystack),
         });
       }
       if (collected.length > 0) break;
@@ -677,7 +791,8 @@ async function main() {
     console.log(`  - ${r.name}: ok=${r.ok}, matched=${r.items.length}`);
   }
 
-  // Deduplicate by normalized URL, attach region + relevance score
+  // Deduplicate by normalized URL, normalize schema fields, attach region + relevance score
+  const runFetchedAt = new Date().toISOString();
   const seen = new Set();
   const deduped = [];
   for (const item of rawItems) {
@@ -685,13 +800,23 @@ async function main() {
     if (!norm || seen.has(norm)) continue;
     seen.add(norm);
 
-    const region = item.regionHint || classifyRegion(item.location, `${item.title} ${item.org} ${item.summary}`);
+    const textBlob = `${item.title || ''} ${item.org || ''} ${item.summary || ''}`;
+    const mode = item.modeHint || normalizeMode(item.location, textBlob);
+    const region = item.regionHint || classifyRegion(item.location, textBlob, mode);
+    const category = normalizeCategory(item);
+    const deadline = normalizeDeadline(item.deadline);
+
     const enriched = {
       ...item,
       url: norm,
+      category,
+      mode,
       region,
+      deadline,
+      fetchedAt: runFetchedAt,
     };
     delete enriched.regionHint;
+    delete enriched.modeHint;
     enriched.score = computeRelevanceScore(enriched);
     deduped.push(enriched);
   }
@@ -731,7 +856,7 @@ async function main() {
   }
 
   const output = {
-    updatedAt: new Date().toISOString(),
+    updatedAt: runFetchedAt,
     stats: {
       fetchedSources: results.filter((r) => r.ok).length,
       totalSources: results.length,
