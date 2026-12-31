@@ -123,75 +123,39 @@
     { "name": "Synopsys", "focus": "EDA • IP • Verification", "url": "https://www.synopsys.com/careers/students.html" },
     { "name": "Cadence", "focus": "EDA • Custom IC • Digital", "url": "https://www.cadence.com/en_US/home/company/careers/students.html" }
   ],
-  "eventFeeds": [
-    {
-      "id": "unstop-vlsi-hack",
-      "name": "Unstop — VLSI Hackathons",
-      "badge": "Unstop",
-      "category": "VLSI",
-      "type": "Hackathon",
-      "subtitle": "Upcoming VLSI, RTL, chip design & semiconductor competitions",
-      "url": "https://unstop.com/hackathons?searchTerm=VLSI"
-    },
-    {
-      "id": "unstop-embedded-hack",
-      "name": "Unstop — Embedded & IoT",
-      "badge": "Unstop",
-      "category": "Embedded",
-      "type": "Hackathon",
-      "subtitle": "Hardware, IoT, robotics & embedded system hackathons across India",
-      "url": "https://unstop.com/hackathons?searchTerm=Embedded%20IoT"
-    },
-    {
-      "id": "unstop-generic-hack",
-      "name": "Unstop — All Hackathons",
-      "badge": "Unstop",
-      "category": "Hackathons",
-      "type": "Live Feed",
-      "subtitle": "Upcoming engineering, coding, AI & national student hackathons",
-      "url": "https://unstop.com/hackathons"
-    },
-    {
-      "id": "unstop-workshops",
-      "name": "Unstop — VLSI & Embedded Workshops",
-      "badge": "Unstop",
-      "category": "Workshops",
-      "type": "Workshop",
-      "subtitle": "Upcoming student workshops, bootcamps & semiconductor webinars",
-      "url": "https://unstop.com/workshops-webinars?searchTerm=VLSI%20Embedded"
-    },
+  "hackathonFeeds": [
     {
       "id": "devpost-hw",
-      "name": "Devpost — Hardware & Embedded",
+      "name": "Devpost — Hardware & IoT",
       "badge": "Devpost",
-      "category": "Embedded",
+      "category": "Hardware",
       "type": "Hackathon",
       "subtitle": "Global online & hybrid hardware, IoT, FPGA & microcontroller hackathons",
       "url": "https://devpost.com/hackathons?themes[]=IoT&status[]=open&status[]=upcoming"
     },
     {
-      "id": "devpost-all",
-      "name": "Devpost — Open & Upcoming",
-      "badge": "Devpost",
-      "category": "Hackathons",
-      "type": "Live Feed",
-      "subtitle": "Browse all open and upcoming global software & hardware hackathons",
-      "url": "https://devpost.com/hackathons?status[]=open&status[]=upcoming"
-    },
-    {
       "id": "devfolio-all",
       "name": "Devfolio — Upcoming Hackathons",
       "badge": "Devfolio",
-      "category": "Hackathons",
+      "category": "Open",
       "type": "Live Feed",
-      "subtitle": "Major Indian college & national hackathons (ETH, Web3, AI & Hardware)",
+      "subtitle": "Major Indian college & national hackathons (Hardware, AI & Web3)",
       "url": "https://devfolio.co/hackathons"
+    },
+    {
+      "id": "unstop-vlsi-hack",
+      "name": "Unstop — VLSI & Embedded",
+      "badge": "Unstop",
+      "category": "VLSI",
+      "type": "Hackathon",
+      "subtitle": "Upcoming VLSI, RTL, Embedded & semiconductor competitions in India",
+      "url": "https://unstop.com/hackathons?searchTerm=VLSI%20Embedded"
     },
     {
       "id": "mlh-season",
       "name": "MLH — Official Hackathon Season",
       "badge": "MLH",
-      "category": "Hackathons",
+      "category": "Open",
       "type": "Season",
       "subtitle": "Major League Hacking upcoming weekend events (online & in-person)",
       "url": "https://mlh.io/events"
@@ -200,10 +164,37 @@
       "id": "hackerearth-challenges",
       "name": "HackerEarth — Challenges",
       "badge": "HackerEarth",
-      "category": "Hackathons",
+      "category": "Embedded",
       "type": "Challenge",
       "subtitle": "Upcoming developer hackathons, hiring contests & innovation sprints",
       "url": "https://www.hackerearth.com/challenges/hackathon/"
+    },
+    {
+      "id": "kaggle-challenges",
+      "name": "Kaggle — Hardware & ML Challenges",
+      "badge": "Kaggle",
+      "category": "FPGA",
+      "type": "Challenge",
+      "subtitle": "Edge AI, signal processing, chip-layout & engineering competitions",
+      "url": "https://www.kaggle.com/competitions"
+    }
+  ],
+  "flagshipHackathons": [
+    { "name": "Smart India Hackathon (SIH)", "category": "Hardware", "focus": "Hardware & Software Editions • National (India)", "url": "https://www.sih.gov.in/" },
+    { "name": "Tiny Tapeout", "category": "VLSI", "focus": "Open-Source Silicon Shuttle Runs & Tapeout Challenges", "url": "https://tinytapeout.com/" },
+    { "name": "IEEE CASS / VLSID Contests", "category": "VLSI", "focus": "Student Chip Design Contests & Research Challenges", "url": "https://vlsid.org/" },
+    { "name": "RISC-V Challenges & Hackathons", "category": "FPGA", "focus": "Open-ISA Core, FPGA & SoC Design Competitions", "url": "https://riscv.org/events/" },
+    { "name": "ChipIN / C2S Programme (MeitY)", "category": "VLSI", "focus": "Indian Chip Design Challenges & RTL-to-GDSII Tracks", "url": "https://www.c2s.gov.in/" }
+  ],
+  "eventFeeds": [
+    {
+      "id": "unstop-workshops",
+      "name": "Unstop — VLSI & Embedded Workshops",
+      "badge": "Unstop",
+      "category": "Workshops",
+      "type": "Workshop",
+      "subtitle": "Upcoming student workshops, bootcamps & semiconductor webinars",
+      "url": "https://unstop.com/workshops-webinars?searchTerm=VLSI%20Embedded"
     },
     {
       "id": "eventbrite-vlsi",
@@ -218,7 +209,7 @@
       "id": "eventbrite-embedded",
       "name": "Eventbrite — Embedded Systems",
       "badge": "Eventbrite",
-      "category": "Workshops",
+      "category": "Embedded",
       "type": "Workshop",
       "subtitle": "Hands-on STM32, ESP32, RTOS & PCB design events and webinars",
       "url": "https://www.eventbrite.com/d/online/embedded-systems/"
@@ -228,30 +219,38 @@
       "name": "LinkedIn — VLSI & Chip Events",
       "badge": "LinkedIn",
       "category": "VLSI",
-      "type": "Event",
+      "type": "Webinar",
       "subtitle": "Live webinars, EDA talks, semiconductor career sessions & meetups",
       "url": "https://www.linkedin.com/search/results/events/?keywords=VLSI%20OR%20Semiconductor"
     },
     {
       "id": "linkedin-events-embedded",
-      "name": "LinkedIn — Embedded Workshops",
+      "name": "LinkedIn — Embedded Sessions",
       "badge": "LinkedIn",
       "category": "Embedded",
-      "type": "Event",
+      "type": "Webinar",
       "subtitle": "Firmware, RTOS, IoT & hardware engineering live sessions",
       "url": "https://www.linkedin.com/search/results/events/?keywords=Embedded%20Systems%20OR%20FPGA"
+    },
+    {
+      "id": "ieee-events-conf",
+      "name": "IEEE Events — Conferences & Symposia",
+      "badge": "IEEE",
+      "category": "Conferences",
+      "type": "Conference",
+      "subtitle": "Global CAS, EDS, SSCS & embedded systems technical conferences",
+      "url": "https://events.ieee.org/"
     }
   ],
   "flagshipEvents": [
-    { "name": "Smart India Hackathon (SIH)", "category": "Hackathons", "focus": "Hardware & Software Editions • National (India)", "url": "https://www.sih.gov.in/" },
-    { "name": "Tiny Tapeout", "category": "VLSI", "focus": "Open-Source Silicon Tapeout Workshops & Shuttle Runs", "url": "https://tinytapeout.com/" },
-    { "name": "IEEE VLSID (VLSI Design Conference)", "category": "VLSI", "focus": "India's Flagship VLSI Design & Embedded Conference + Tutorials", "url": "https://vlsid.org/" },
-    { "name": "RISC-V Events & Summits", "category": "VLSI", "focus": "Global RISC-V Workshops, Meetups & Technical Talks", "url": "https://riscv.org/events/" },
-    { "name": "ChipIN Centre / C2S Programme (MeitY)", "category": "Workshops", "focus": "Indian EDA, RTL-to-GDSII & Semiconductor Training Workshops", "url": "https://www.c2s.gov.in/" },
-    { "name": "Texas Instruments University Program", "category": "Embedded", "focus": "Analog, Embedded & MCU Design Contests + Learning Labs", "url": "https://www.ti.com/university" },
-    { "name": "AMD / Xilinx University Program", "category": "Embedded", "focus": "FPGA, Vivado & Adaptive Computing Contests & Workshops", "url": "https://www.amd.com/en/corporate/university-program.html" },
-    { "name": "IEEE Events Finder", "category": "Workshops", "focus": "CAS, EDS, SSCS & Embedded Conferences Worldwide", "url": "https://events.ieee.org/" },
-    { "name": "Google Summer of Code (GSoC) / FOSSi", "category": "Hackathons", "focus": "Open-Source EDA, Verilog, Linux & Embedded Mentorships", "url": "https://summerofcode.withgoogle.com/" }
+    { "name": "IEEE VLSID (VLSI Design Conference)", "category": "Conferences", "focus": "India's Flagship VLSI Design & Embedded Conference + Tutorials", "url": "https://vlsid.org/" },
+    { "name": "DAC (Design Automation Conference)", "category": "Conferences", "focus": "Premier Global EDA, Silicon & Systems Conference", "url": "https://www.dac.com/" },
+    { "name": "ICCAD (Computer-Aided Design)", "category": "Conferences", "focus": "IEEE/ACM Flagship EDA & VLSI Research Symposium", "url": "https://iccad.com/" },
+    { "name": "RISC-V Summit & Technical Talks", "category": "Conferences", "focus": "Global RISC-V Summits, Symposia & Keynotes", "url": "https://riscv.org/events/" },
+    { "name": "Semiconductor Bootcamps & ChipIN (C2S)", "category": "Workshops", "focus": "Indian EDA, RTL-to-GDSII & Semiconductor Training Workshops", "url": "https://www.c2s.gov.in/" },
+    { "name": "Texas Instruments University Program", "category": "Embedded", "focus": "Analog, Embedded & MCU Learning Labs & Webinars", "url": "https://www.ti.com/university" },
+    { "name": "AMD / Xilinx University Program", "category": "Workshops", "focus": "FPGA, Vivado & Adaptive Computing Training Workshops", "url": "https://www.amd.com/en/corporate/university-program.html" },
+    { "name": "IEEE Webinars & Symposia Finder", "category": "Webinars", "focus": "CAS, EDS, SSCS & Embedded Webinars Worldwide", "url": "https://events.ieee.org/" }
   ],
   "ideas": [
     { "track": "Verilog RTL", "title": "Synchronous FIFO with Full/Empty Flags", "desc": "Parameterized depth/width FIFO with pointer wrap-around check and self-checking testbench." },
