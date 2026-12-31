@@ -17,6 +17,10 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
   - Pre-filtered one-tap searches for **LinkedIn Jobs**, **Unstop**, **Internshala**, **Naukri**, **Indeed India**, and **Wellfound**
   - Filter by track (`VLSI / RTL`, `Embedded`, `FPGA`, `Analog / PCB`) and recency (`24h` / `7d`)
   - Direct links to **12 official semiconductor & EDA career portals** (Texas Instruments, Qualcomm, Intel, AMD, NXP, STMicroelectronics, Infineon, Analog Devices, MediaTek, Micron, Synopsys, Cadence)
+- **Automated Verified Live Feed (GitHub Actions + Zero-Dep Node.js):**
+  - `.github/workflows/update-feeds.yml` runs every **12 hours** (and manually via `workflow_dispatch`)
+  - `scripts/fetch-opportunities.js` queries public unauthenticated sources (**Devpost JSON API**, **MLH Events**, **IEEE Spectrum / Hackaday / Tiny Tapeout RSS**, and curated **GitHub internship JSON repos**), filters by ECE/hardware keywords (`VLSI`, `RTL`, `Verilog`, `FPGA`, `Embedded`, `PCB`, `ASIC`, `Semiconductor`, etc.), deduplicates URLs, **verifies HTTP `200`** on every link, and commits `data/live-opportunities.json`
+  - Verified cards render in the **Jobs** and **Events** tabs with a **`Verified Live`** badge and 1-tap **`+ Track`** button alongside your static portal shortcuts
 - **Hackathons, Workshops & Events (`Events` tab):**
   - Filter by **`All`**, **`VLSI`**, **`Embedded`**, **`Hackathons`**, and **`Workshops`**
   - Live feeds across **Unstop**, **Devpost**, **Devfolio**, **MLH**, **HackerEarth**, **Eventbrite**, and **LinkedIn Events**
