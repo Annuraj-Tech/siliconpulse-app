@@ -105,6 +105,15 @@
           </div>
           <div class="divider"></div>
           <div class="reminder-row">
+            <div class="reminder-time mono">WEEK</div>
+            <div class="reminder-info">
+              <strong>Hackathons &amp; Workshops</strong>
+              <span class="muted small">Upcoming VLSI, Embedded, FPGA &amp; open hackathons</span>
+            </div>
+            <button class="btn subtle small" data-goto="tab-events">Browse</button>
+          </div>
+          <div class="divider"></div>
+          <div class="reminder-row">
             <div class="reminder-time mono" id="remPushTimeLabel">21:00</div>
             <div class="reminder-info">
               <strong>Daily GitHub Push</strong>
@@ -172,7 +181,38 @@
         <div class="card list-card" id="portalsList"></div>
       </section>
 
-      <!-- ==================== TAB 3: TRACKER ==================== -->
+      <!-- ==================== TAB 3: EVENTS & HACKATHONS ==================== -->
+      <section class="tab-panel" id="tab-events" aria-label="Hackathons and Workshops">
+        <div class="page-head">
+          <h1>Events &amp; Hackathons</h1>
+          <p class="muted small">Upcoming VLSI, Embedded, FPGA &amp; general hackathons, workshops, and conferences.</p>
+        </div>
+
+        <div class="chip-scroll" id="eventChips" style="margin-bottom:12px;">
+          <button class="chip active" data-event-cat="All">All</button>
+          <button class="chip" data-event-cat="VLSI">VLSI</button>
+          <button class="chip" data-event-cat="Embedded">Embedded</button>
+          <button class="chip" data-event-cat="Hackathons">Hackathons</button>
+          <button class="chip" data-event-cat="Workshops">Workshops</button>
+        </div>
+
+        <div class="info-note">
+          <strong>Live discovery feeds:</strong> Tap any platform card to open currently upcoming events, registration deadlines, and workshops. Save promising ones into your <strong>Tracker</strong> to monitor deadlines.
+        </div>
+
+        <div class="section-head">
+          <h2>Live Event Platforms</h2>
+          <button class="text-btn" id="openAddFromEvents">+ Track event</button>
+        </div>
+        <div class="card-grid" id="eventFeedsList"></div>
+
+        <div class="section-head">
+          <h2>Flagship Programs &amp; Annual Events</h2>
+        </div>
+        <div class="card list-card" id="flagshipEventsList"></div>
+      </section>
+
+      <!-- ==================== TAB 4: TRACKER ==================== -->
       <section class="tab-panel" id="tab-tracker" aria-label="Application Tracker">
         <div class="page-head row-between">
           <div>
@@ -279,27 +319,36 @@
     <!-- Bottom Navigation Bar -->
     <nav class="bottom-nav" aria-label="Primary navigation">
       <button class="nav-item active" data-tab="tab-today">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
         </svg>
         <span>Today</span>
       </button>
       <button class="nav-item" data-tab="tab-jobs">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="7" width="20" height="14" rx="2"/>
           <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
         </svg>
-        <span>Internships</span>
+        <span>Jobs</span>
+      </button>
+      <button class="nav-item" data-tab="tab-events">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>Events</span>
       </button>
       <button class="nav-item" data-tab="tab-tracker">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9 11l3 3L22 4"/>
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
         </svg>
         <span>Tracker</span>
       </button>
       <button class="nav-item" data-tab="tab-settings">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
@@ -331,8 +380,12 @@
             <select id="rolePlatform">
               <option>LinkedIn</option>
               <option>Unstop</option>
+              <option>Devpost</option>
+              <option>Devfolio</option>
+              <option>MLH</option>
               <option>Internshala</option>
               <option>Career Portal</option>
+              <option>Eventbrite / Luma</option>
               <option>Naukri</option>
               <option>Other</option>
             </select>
@@ -346,6 +399,8 @@
               <option>Embedded</option>
               <option>FPGA</option>
               <option>Analog / PCB</option>
+              <option>Hackathon</option>
+              <option>Workshop</option>
               <option>Other</option>
             </select>
           </label>
