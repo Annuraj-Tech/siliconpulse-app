@@ -28,7 +28,12 @@ A modest, smart, offline-ready **Progressive Web App (PWA)** designed specifical
   - Default schedule: **9:00 AM** (VLSI & Embedded internships) & **9:00 PM** (GitHub push reminder) — both editable
   - **1-tap `.ics` Recurring Calendar Alarms** — guarantees native daily notifications on **iQOO Z10 Lite 5G / Funtouch OS** even when background browser tasks are killed
   - Optional in-app Web Notifications
-- **Modest Smart UI:** Clean slate/navy Dark Mode, crisp Light Mode, bottom thumb-friendly navigation bar, and full-screen standalone PWA mode
+- **OriginOS 6 Mobile UI/UX Polish:**
+  - `touch-action: manipulation`, `-webkit-tap-highlight-color: transparent`, and `overscroll-behavior-y: none` for zero 300ms tap delay and no accidental browser pull-to-refresh
+  - Spring-curve motion (`cubic-bezier(0.22, 1, 0.36, 1)`) for tab switches, bottom-sheet modals, and floating glass dock (`backdrop-filter: blur(16px)`)
+  - Dynamic **Live Status Pill** morphing between **`Streak Active`**, **`Push Needed Before Midnight`**, and **`Offline Cached`**
+  - Micro-haptics (`navigator.vibrate(8)`), custom **pull-down GitHub sync** gesture on `Today`, and **horizontal swipe gestures** on `Tracker` cards (swipe right → next status, swipe left → delete)
+- **Modest Smart UI:** Clean slate/navy Dark Mode, crisp Light Mode, and full-screen standalone PWA mode
 
 > **Why live filtered feeds instead of scraping?** LinkedIn and Unstop require authentication and restrict automated scraping. SiliconPulse keeps things honest, fast, and reliable by opening live pre-filtered searches straight inside your browser/app and letting you track every promising role locally.
 
