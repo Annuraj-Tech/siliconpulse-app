@@ -191,6 +191,21 @@ function updateLivePill(mode, streak = state.lastGhStreak) {
     label.textContent = 'Syncing GitHub';
     meta.textContent = '';
   }
+
+  // Mirror status inside desktop left sidebar
+  const sidePill = document.getElementById('sidebarStatusPill');
+  const sideLabel = document.getElementById('sidebarLiveLabel');
+  if (sidePill && sideLabel) {
+    sidePill.classList.remove('ok', 'warn', 'offline', 'syncing');
+    sidePill.classList.add(mode === 'ok' ? 'ok' : mode === 'warn' ? 'warn' : mode === 'offline' ? 'offline' : 'syncing');
+    sideLabel.textContent = mode === 'ok'
+      ? `Streak Active · ${streak}d`
+      : mode === 'warn'
+        ? `Push Due · ${h}h ${m}m`
+        : mode === 'offline'
+          ? (streak > 0 ? `Offline · ${streak}d` : 'Offline Cached')
+          : 'Syncing GitHub';
+  }
 }
 
 // ---------------- Theme ----------------
@@ -204,11 +219,15 @@ function applyTheme(choice) {
 
   document.getElementById('themeColorMeta').setAttribute('content', isDark ? '#0b1120' : '#f6f7fb');
 
-  // Update top-bar icon
-  const icon = document.getElementById('themeIcon');
-  icon.innerHTML = isDark
+  // Update top-bar & desktop sidebar theme icons
+  const iconSvg = isDark
     ? '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>'
     : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  document.getElementById('themeIcon').innerHTML = iconSvg;
+  const sideIcon = document.getElementById('sidebarThemeIcon');
+  const sideLabel = document.getElementById('sidebarThemeLabel');
+  if (sideIcon) sideIcon.innerHTML = iconSvg;
+  if (sideLabel) sideLabel.textContent = isDark ? 'Light' : 'Dark';
 
   document.querySelectorAll('#themeSegmented .seg').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.themeChoice === choice);
@@ -230,9 +249,12 @@ function updateHeaderAndCountdown() {
   const hr = now.getHours();
   const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   document.getElementById('greetingText').textContent = `${greet}, Annuraj`;
-  document.getElementById('dateSub').textContent = now.toLocaleDateString('en-IN', {
+  const dateText = now.toLocaleDateString('en-IN', {
     weekday: 'short', day: 'numeric', month: 'short'
   });
+  document.getElementById('dateSub').textContent = dateText;
+  const sideDate = document.getElementById('sidebarDateSub');
+  if (sideDate) sideDate.textContent = dateText;
 
   const midnight = new Date(now);
   midnight.setHours(24, 0, 0, 0);
@@ -408,6 +430,8 @@ function renderGitHubData(user, stats, meta = {}) {
 
   ring.className = 'status-ring ' + (stats.pushedToday ? 'ok' : 'warn');
   document.getElementById('ghStreakNum').textContent = String(stats.streak);
+  const streakStat = document.getElementById('ghStreakStat');
+  if (streakStat) streakStat.textContent = String(stats.streak);
   document.getElementById('ghTodayCount').textContent = String(stats.todayPushes);
   document.getElementById('ghRepoCount').textContent = user?.public_repos ?? '—';
 
@@ -475,7 +499,9 @@ async function fetchWithEtag(url, etag, token) {
 
 async function fetchGitHub(forceToast = false) {
   const btn = document.getElementById('refreshBtn');
+  const sideBtn = document.getElementById('sidebarRefreshBtn');
   btn.classList.add('spinning');
+  if (sideBtn) sideBtn.classList.add('spinning');
   if (state.lastGhMode === 'syncing') updateLivePill('syncing', 0);
 
   const rawUser = state.prefs.username.trim() || 'Annuraj-Tech';
@@ -566,6 +592,8 @@ async function fetchGitHub(forceToast = false) {
     }
   } finally {
     btn.classList.remove('spinning');
+    const sideBtn = document.getElementById('sidebarRefreshBtn');
+    if (sideBtn) sideBtn.classList.remove('spinning');
   }
 }
 
@@ -1281,7 +1309,11 @@ function renderTracker() {
   for (const r of state.roles) counts[r.status] = (counts[r.status] || 0) + 1;
   document.getElementById('statSaved').textContent = String(counts.Saved);
   document.getElementById('statApplied').textContent = String(counts.Applied);
-  document.getElementById('statInterview').textContent = String(counts.Interview + counts.Offer);
+  const intTotalEl = document.getElementById('statInterviewTotal');
+  if (intTotalEl) intTotalEl.textContent = String(counts.Interview + counts.Offer);
+  document.getElementById('statInterview').textContent = String(counts.Interview);
+  const offerEl = document.getElementById('statOffer');
+  if (offerEl) offerEl.textContent = String(counts.Offer);
 
   // Filter then sort: upcoming nearest deadlines (0, 1, 2...) first, then overdue, then no-deadline
   const visible = state.roles
@@ -1331,6 +1363,7 @@ function renderTracker() {
         <div class="tracker-actions">
           ${r.url ? `<a class="text-btn" href="${escapeHTML(r.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
           ${info ? `<button class="text-btn" data-cal-alert="${escapeHTML(r.id)}">Calendar Alert</button>` : ''}
+          <button class="text-btn desk-quick-advance" data-cycle="${escapeHTML(r.id)}" title="Advance status">Next →</button>
           <button class="text-btn" data-edit="${escapeHTML(r.id)}">Edit</button>
           <button class="text-btn danger" data-del="${escapeHTML(r.id)}">Delete</button>
         </div>
@@ -1958,20 +1991,35 @@ async function init() {
     btn.addEventListener('click', () => switchTab(btn.dataset.goto));
   });
 
-  // Top bar actions & OriginOS Live Status Pill
+  // Top bar & Desktop Sidebar actions
   document.getElementById('liveStatusPill')?.addEventListener('click', () => {
     haptic(8);
     fetchGitHub(true);
   });
-  document.getElementById('quickThemeBtn').addEventListener('click', () => {
+  document.getElementById('sidebarStatusPill')?.addEventListener('click', () => {
+    haptic(8);
+    fetchGitHub(true);
+  });
+  const toggleThemeAction = () => {
     haptic(8);
     const isDark = state.prefs.theme === 'dark' ||
       (state.prefs.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     applyTheme(isDark ? 'light' : 'dark');
-  });
+  };
+  document.getElementById('quickThemeBtn').addEventListener('click', toggleThemeAction);
+  document.getElementById('sidebarThemeBtn')?.addEventListener('click', toggleThemeAction);
   document.getElementById('refreshBtn').addEventListener('click', () => {
     haptic(8);
     fetchGitHub(true);
+  });
+  document.getElementById('sidebarRefreshBtn')?.addEventListener('click', () => {
+    haptic(8);
+    fetchGitHub(true);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('roleModal').classList.contains('open')) {
+      closeModal();
+    }
   });
   document.getElementById('shuffleIdeaBtn').addEventListener('click', () => {
     haptic(8);
