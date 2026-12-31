@@ -930,3 +930,90 @@ h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
   align-items: center;
 }
 .token-row input { flex: 1; min-width: 0; }
+
+/* ==================== Quick Copy Links Bar (Jobs Tab) ==================== */
+.quick-copy-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.quick-copy-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-fast) var(--spring),
+    background var(--dur) var(--spring),
+    border-color var(--dur) var(--spring),
+    color var(--dur) var(--spring);
+}
+.quick-copy-chip svg {
+  flex-shrink: 0;
+  color: var(--accent);
+  transition: color var(--dur) var(--spring);
+}
+.quick-copy-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quick-copy-chip:active { transform: scale(0.93); }
+.quick-copy-chip.is-empty {
+  border-style: dashed;
+  color: var(--muted);
+}
+.quick-copy-chip.is-empty svg { color: var(--muted); }
+.quick-copy-chip.copied {
+  background: var(--ok-soft);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: var(--ok);
+}
+.quick-copy-chip.copied svg { color: var(--ok); }
+
+/* ==================== Smart Paste Button (Tracker Modal) ==================== */
+.smart-paste-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(56, 189, 248, 0.55);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-fast) var(--spring),
+    background var(--dur) var(--spring),
+    border-color var(--dur) var(--spring),
+    color var(--dur) var(--spring);
+}
+.smart-paste-btn:active { transform: scale(0.97); }
+.smart-paste-btn.pasted {
+  border-style: solid;
+  border-color: rgba(52, 211, 153, 0.5);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
