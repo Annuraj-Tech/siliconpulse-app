@@ -1033,38 +1033,107 @@ function formatRelativeUpdate(iso) {
   return `Verified ${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
 }
 
+function normalizeTrackUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    u.hostname = u.hostname.toLowerCase();
+    u.hash = '';
+    for (const key of [...u.searchParams.keys()]) {
+      if (key.startsWith('utm_') || key === 'ref' || key === 'source' || key === 'gh_src') {
+        u.searchParams.delete(key);
+      }
+    }
+    let out = u.toString();
+    if (out.endsWith('/') && u.pathname !== '/') out = out.slice(0, -1);
+    return out;
+  } catch {
+    return String(raw || '').trim().toLowerCase().replace(/\/+$/, '');
+  }
+}
+
+function isUrlTracked(url) {
+  const norm = normalizeTrackUrl(url);
+  if (!norm) return false;
+  return state.roles.some((r) => normalizeTrackUrl(r.url) === norm);
+}
+
+function renderDueSoonBanner() {
+  const card = document.getElementById('dueSoonCard');
+  const pill = document.getElementById('dueSoonPill');
+  const title = document.getElementById('dueSoonTitle');
+  const sub = document.getElementById('dueSoonSub');
+  if (!card || !pill || !title || !sub) return;
+
+  const soon = state.roles
+    .filter((r) => r.status !== 'Offer')
+    .map((r) => ({ role: r, info: getDeadlineInfo(r.deadline) }))
+    .filter((x) => x.info && x.info.daysLeft >= 0 && x.info.daysLeft <= 7)
+    .sort((a, b) => a.info.daysLeft - b.info.daysLeft);
+
+  if (!soon.length) {
+    card.classList.add('hidden');
+    return;
+  }
+  const top = soon[0];
+  card.classList.remove('hidden');
+  pill.className = `urgency-pill ${top.info.cls}`;
+  pill.textContent = soon.length === 1 ? top.info.label : `${soon.length} due within 7d`;
+  title.textContent = `${top.role.title} @ ${top.role.company}`;
+  sub.textContent = `Next deadline: ${top.role.deadline} (${top.info.label}) · Tap to view Tracker`;
+}
+
+function syncTrackedBadgesAndDueSoon() {
+  renderDueSoonBanner();
+  if (state.live && (state.live.internships?.length || state.live.events?.length)) {
+    renderLiveInternships();
+    renderLiveHackathons();
+    renderLiveEvents();
+  }
+}
+
 function buildLiveCardHTML(item, idx, kind) {
   const modeLabel = item.mode
     ? item.mode.replace(/\b\w/g, (c) => c.toUpperCase())
     : '';
-  const metaParts = [item.org, item.location, modeLabel, item.date || item.deadline].filter(Boolean);
+  const dueInfo = getDeadlineInfo(item.deadline);
+  const metaParts = [item.org, item.location, modeLabel, dueInfo ? '' : (item.date || item.deadline)].filter(Boolean);
   const region = item.region || 'Global';
   const regionCls = region.toLowerCase();
   const catLabel = item.category
     ? item.category.charAt(0).toUpperCase() + item.category.slice(1)
     : '';
   const trackLabel = kind === 'internship' ? (item.track || catLabel) : catLabel;
+  const tracked = isUrlTracked(item.url);
   return `
     <div class="card live-card">
       <div class="feed-top">
         <span class="live-badges">
           <span class="verified-badge">Verified Live</span>
           <span class="region-badge ${escapeHTML(regionCls)}">${escapeHTML(region)}</span>
+          ${dueInfo ? `<span class="urgency-pill ${dueInfo.cls}">${escapeHTML(dueInfo.label)}</span>` : ''}
         </span>
         <span class="feed-track">${escapeHTML(trackLabel)} · ${escapeHTML(item.platform)}</span>
       </div>
       <h3>${escapeHTML(item.title)}</h3>
-      <div class="live-card-meta">${metaParts.map((m) => `<span>${escapeHTML(m)}</span>`).join('')}</div>
+      <div class="live-card-meta">${metaParts.map((m) => `<span>${escapeHTML(m)}</span>`).join('')}${dueInfo && item.deadline ? `<span>Due: ${escapeHTML(item.deadline)}</span>` : ''}</div>
       ${item.summary ? `<p class="muted small">${escapeHTML(item.summary)}</p>` : ''}
       <div class="live-card-actions">
         <a class="text-btn" href="${escapeHTML(item.url)}" target="_blank" rel="noopener">Open Posting ↗</a>
-        <button class="btn subtle small" data-track-live="${kind}:${idx}">+ Track</button>
+        ${tracked
+          ? `<button class="btn subtle small tracked-btn" data-open-tracked="1">✓ Tracked</button>`
+          : `<button class="btn subtle small" data-track-live="${kind}:${idx}">+ Track</button>`}
       </div>
     </div>
   `;
 }
 
 function bindLiveTrackButtons(container, items, kind) {
+  container.querySelectorAll('[data-open-tracked]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      haptic(8);
+      switchTab('tab-tracker');
+    });
+  });
   container.querySelectorAll('[data-track-live]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.trackLive.split(':')[1]);
@@ -1334,6 +1403,7 @@ function renderTracker() {
     });
 
   const el = document.getElementById('trackerList');
+  renderDueSoonBanner();
 
   if (!visible.length) {
     el.innerHTML = `<div class="card"><p class="muted small empty-msg">No internships here yet. Tap <strong>+ Add</strong> to save a role from LinkedIn, Unstop, or a career portal.</p></div>`;
@@ -1410,6 +1480,7 @@ function removeRoleWithMotion(roleId) {
     state.roles = state.roles.filter((x) => x.id !== roleId);
     saveRoles();
     renderTracker();
+    syncTrackedBadgesAndDueSoon();
     showToast('Role deleted', {
       duration: 4000,
       actionLabel: 'Undo Delete',
@@ -1419,6 +1490,7 @@ function removeRoleWithMotion(roleId) {
         state.roles.splice(insertAt, 0, removed);
         saveRoles();
         renderTracker();
+        syncTrackedBadgesAndDueSoon();
         haptic(8);
         showToast('Role restored');
       }
@@ -2019,6 +2091,18 @@ async function init() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && document.getElementById('roleModal').classList.contains('open')) {
       closeModal();
+      return;
+    }
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (document.getElementById('tab-jobs').classList.contains('active')) {
+        e.preventDefault();
+        document.getElementById('jobsSearchInput')?.focus();
+      } else if (document.getElementById('tab-hackathons').classList.contains('active')) {
+        e.preventDefault();
+        document.getElementById('hackSearchInput')?.focus();
+      }
     }
   });
   document.getElementById('shuffleIdeaBtn').addEventListener('click', () => {
@@ -2210,6 +2294,7 @@ async function init() {
     }
     saveRoles();
     renderTracker();
+    syncTrackedBadgesAndDueSoon();
     closeModal();
     switchTab('tab-tracker');
     showToast(id ? 'Role updated' : 'Role saved');
@@ -2234,6 +2319,7 @@ async function init() {
       state.roles = data;
       saveRoles();
       renderTracker();
+      syncTrackedBadgesAndDueSoon();
       showToast(`Imported ${data.length} roles`);
     } catch {
       showToast('Invalid JSON backup file');
